@@ -196,6 +196,18 @@ const setPassword = async (req, res) => {
         message: "Password must be at least 8 characters",
       });
     }
+    if (!/[A-Z]/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one uppercase letter",
+      });
+    }
+    if (!/[0-9]/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one number",
+      });
+    }
 
     const user = await User.findById(req.user._id).select("+password");
 
@@ -296,6 +308,42 @@ const register = async (req, res) => {
   try {
     const { email, password, role, profile, providerInfo, patientInfo } =
       req.body;
+
+    // Validate email format
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address",
+      });
+    }
+
+    // Password policy: min 8 chars, at least 1 uppercase, 1 number
+    if (!password || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters",
+      });
+    }
+    if (!/[A-Z]/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one uppercase letter",
+      });
+    }
+    if (!/[0-9]/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one number",
+      });
+    }
+
+    // Validate role
+    if (role && !["patient", "provider"].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid role",
+      });
+    }
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
@@ -680,6 +728,18 @@ const resetPassword = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Password must be at least 8 characters",
+      });
+    }
+    if (!/[A-Z]/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one uppercase letter",
+      });
+    }
+    if (!/[0-9]/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least one number",
       });
     }
 

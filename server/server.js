@@ -8,6 +8,9 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const path = require("path");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const mongoSanitize = require("express-mongo-sanitize");
 const { verifyToken } = require("./utils/jwt.util");
 
 const app = express();
@@ -99,9 +102,26 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+// NoSQL injection prevention (Express 5 compatible — req.query is read-only)
+app.use((req, res, next) => {
+  if (req.body && typeof req.body === "object") mongoSanitize.sanitize(req.body);
+  next();
+});
+app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Rate limiter
+const generalLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests, please try again later" },
+});
+
+app.use("/api", generalLimiter);
 
 // Serve uploaded files
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));

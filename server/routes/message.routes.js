@@ -3,6 +3,7 @@ const router = express.Router();
 const messageController = require("../controllers/message.controller");
 const { authenticate } = require("../middleware/auth.middleware");
 const upload = require("../middleware/upload.middleware");
+const { validateFileContent } = require("../middleware/upload.middleware");
 
 // All routes require authentication
 router.use(authenticate);
@@ -11,7 +12,7 @@ router.use(authenticate);
 router.post("/", messageController.sendMessage);
 
 // Upload file attachment
-router.post("/upload", upload.single("file"), (req, res) => {
+router.post("/upload", upload.single("file"), validateFileContent, (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: "No file uploaded" });
   }

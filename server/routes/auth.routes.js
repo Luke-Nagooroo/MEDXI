@@ -1,17 +1,43 @@
 const express = require("express");
 const router = express.Router();
+const rateLimit = require("express-rate-limit");
 const authController = require("../controllers/auth.controller");
 const { authenticate } = require("../middleware/auth.middleware");
 
+// Auth-specific rate limiters
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many login attempts, please try again after 15 minutes" },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many registration attempts, please try again later" },
+});
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many password reset attempts, please try again later" },
+});
+
 // Public routes
-router.post("/register", authController.register);
-router.post("/login", authController.login);
+router.post("/register", registerLimiter, authController.register);
+router.post("/login", loginLimiter, authController.login);
 router.get("/google", authController.getGoogleAuthUrl);
 router.get("/google/callback", authController.handleGoogleCallback);
 router.post("/refresh", authController.refreshAccessToken);
 router.get("/verify-email/:token", authController.verifyEmail);
-router.post("/forgot-password", authController.forgotPassword);
-router.post("/reset-password/:token", authController.resetPassword);
+router.post("/forgot-password", passwordResetLimiter, authController.forgotPassword);
+router.post("/reset-password/:token", passwordResetLimiter, authController.resetPassword);
 
 // Protected routes
 router.post("/logout", authenticate, authController.logout);

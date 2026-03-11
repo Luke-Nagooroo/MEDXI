@@ -3,6 +3,19 @@ const User = require("../models/User.model");
 const { createAuditLog } = require("../middleware/audit.middleware");
 
 /**
+ * Sanitize HTML to prevent stored XSS in messages
+ */
+const sanitizeHtml = (str) => {
+  if (typeof str !== "string") return "";
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+};
+
+/**
  * Send message
  */
 const sendMessage = async (req, res) => {
@@ -27,7 +40,7 @@ const sendMessage = async (req, res) => {
       conversationId,
       senderId: req.user._id,
       recipientId,
-      content,
+      content: sanitizeHtml(content),
       type: "text",
     });
 

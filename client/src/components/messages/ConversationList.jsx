@@ -20,7 +20,7 @@ const ConversationList = ({
       } else {
         return format(messageDate, "MMM dd");
       }
-    } catch {
+    } catch (e) {
       return "";
     }
   };
@@ -30,11 +30,12 @@ const ConversationList = ({
       {conversations && conversations.length > 0 ? (
         conversations.map((conversation) => {
           const otherUser = conversation.participant;
-          const isSelected = selectedConversation?._id === conversation._id;
+          const isSelected =
+            selectedConversation?.conversationId === conversation.conversationId;
 
           return (
             <div
-              key={conversation._id}
+              key={conversation.conversationId}
               onClick={() => onSelectConversation(conversation)}
               className={`p-4 border-b border-border cursor-pointer hover:bg-secondary/30 transition-colors ${
                 isSelected ? "bg-primary/15" : ""

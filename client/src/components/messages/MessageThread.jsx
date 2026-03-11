@@ -68,7 +68,7 @@ const MessageThread = ({
   const formatMessageTime = (date) => {
     try {
       return format(new Date(date), "MMM dd, hh:mm a");
-    } catch {
+    } catch (e) {
       return "Invalid date";
     }
   };

@@ -647,6 +647,26 @@ async function seedDatabase() {
   try {
     console.log("\n🌱 Starting database seeding...\n");
 
+    // Seed admin account
+    console.log("Setting up admin account...");
+    const existingAdmin = await User.findOne({ email: "admin@demo.com" });
+    if (existingAdmin) {
+      console.log("  ✓ Admin account already exists");
+    } else {
+      await User.create({
+        email: "admin@demo.com",
+        password: "demo1234",
+        role: "admin",
+        isEmailVerified: true,
+        isActive: true,
+        profile: {
+          firstName: "System",
+          lastName: "Admin",
+        },
+      });
+      console.log("  ✓ Created admin account: admin@demo.com / demo1234");
+    }
+
     // Look up the existing provider account
     console.log(`Looking up provider: ${PROVIDER_EMAIL}...`);
     const provider = await User.findOne({ email: PROVIDER_EMAIL });

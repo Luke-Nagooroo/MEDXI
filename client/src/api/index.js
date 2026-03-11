@@ -84,3 +84,13 @@ export const googleFitAPI = {
   sync: () => api.post("/googlefit/sync"),
   disconnect: () => api.post("/googlefit/disconnect"),
 };
+
+// Admin APIs
+export const adminAPI = {
+  getStats: () => api.get("/admin/stats"),
+  getUsers: (params) => api.get("/admin/users", { params }),
+  updateUser: (id, data) => api.put(`/admin/users/${id}`, data),
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  getAuditLogs: (params) => api.get("/admin/audit-logs", { params }),
+  getSystemMetrics: () => api.get("/admin/system-metrics"),
+};

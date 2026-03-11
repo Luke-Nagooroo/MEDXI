@@ -48,6 +48,14 @@ const sendMessage = async (req, res) => {
       message: "Message sent successfully",
       data: message,
     });
+
+    // Emit real-time event
+    const io = req.app.get("io");
+    if (io) {
+      const messageData = message.toObject();
+      io.to(`conversation:${conversationId}`).emit("new-message", messageData);
+      io.to(`user:${recipientId}`).emit("new-message", messageData);
+    }
   } catch (error) {
     console.error("Send message error:", error);
     res.status(500).json({
@@ -86,7 +94,7 @@ const getConversations = async (req, res) => {
 
         conversationMap.set(conversationId, {
           conversationId,
-          partner: partnerId,
+          participant: partnerId,
           lastMessage: message,
           unreadCount: 0,
         });
@@ -153,6 +161,15 @@ const getMessages = async (req, res) => {
         readAt: new Date(),
       },
     );
+
+    // Emit read receipt
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`conversation:${conversationId}`).emit("messages-read", {
+        conversationId,
+        readBy: req.user._id,
+      });
+    }
 
     res.json({
       success: true,

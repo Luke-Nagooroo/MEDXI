@@ -1,12 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MessageSquareText } from "lucide-react";
 import ConversationList from "../messages/ConversationList";
 import MessageThread from "../messages/MessageThread";
 import { messagesAPI } from "../../api";
+import { useSocket } from "../../context/SocketContext";
 
 const MessagesTab = () => {
   const queryClient = useQueryClient();
+  const { socket } = useSocket();
   const [selectedConversation, setSelectedConversation] = useState(null);
 
   const { data: conversationsData } = useQuery({
@@ -22,19 +24,49 @@ const MessagesTab = () => {
     queryKey: ["messages", selectedConversation?.participant?._id],
     queryFn: async () => {
       if (!selectedConversation) return [];
-      const response = await messagesAPI.getAll({
-        otherUserId: selectedConversation.participant._id,
-      });
+      const response = await messagesAPI.getMessages(
+        selectedConversation.participant._id,
+      );
       return response.data.data;
     },
     enabled: !!selectedConversation,
-    refetchInterval: 5000,
   });
+
+  // Join/leave conversation rooms
+  useEffect(() => {
+    if (!socket || !selectedConversation?.conversationId) return;
+    socket.emit("join-conversation", selectedConversation.conversationId);
+    return () => {
+      socket.emit("leave-conversation", selectedConversation.conversationId);
+    };
+  }, [socket, selectedConversation?.conversationId]);
+
+  // Real-time message listener
+  useEffect(() => {
+    if (!socket) return;
+    const handleNewMessage = () => {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      if (selectedConversation?.participant?._id) {
+        queryClient.invalidateQueries({
+          queryKey: ["messages", selectedConversation.participant._id],
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["unreadMessages"] });
+    };
+    socket.on("new-message", handleNewMessage);
+    socket.on("messages-read", () =>
+      queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+    );
+    return () => {
+      socket.off("new-message", handleNewMessage);
+      socket.off("messages-read");
+    };
+  }, [socket, selectedConversation, queryClient]);
 
   const sendMessageMutation = useMutation({
     mutationFn: (content) =>
       messagesAPI.send({
-        recipient: selectedConversation.participant._id,
+        recipientId: selectedConversation.participant._id,
         content,
       }),
     onSuccess: () => {
@@ -46,11 +78,30 @@ const MessagesTab = () => {
     },
   });
 
-  const handleSendMessage = (content) => {
-    if (selectedConversation) {
-      sendMessageMutation.mutate(content);
-    }
-  };
+  const handleSendMessage = useCallback(
+    (content) => {
+      if (selectedConversation) {
+        sendMessageMutation.mutate(content);
+      }
+    },
+    [selectedConversation, sendMessageMutation],
+  );
+
+  const handleTyping = useCallback(() => {
+    if (!socket || !selectedConversation) return;
+    socket.emit("typing", {
+      conversationId: selectedConversation.conversationId,
+      recipientId: selectedConversation.participant._id,
+    });
+  }, [socket, selectedConversation]);
+
+  const handleStopTyping = useCallback(() => {
+    if (!socket || !selectedConversation) return;
+    socket.emit("stop-typing", {
+      conversationId: selectedConversation.conversationId,
+      recipientId: selectedConversation.participant._id,
+    });
+  }, [socket, selectedConversation]);
 
   return (
     <div className="bg-card border border-border rounded-lg shadow-md h-[calc(100vh-16rem)] flex overflow-hidden theme-surface">
@@ -96,6 +147,9 @@ const MessagesTab = () => {
             <MessageThread
               messages={messagesData}
               onSendMessage={handleSendMessage}
+              onTyping={handleTyping}
+              onStopTyping={handleStopTyping}
+              conversationId={selectedConversation?.conversationId}
             />
           </>
         ) : (

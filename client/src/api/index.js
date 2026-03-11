@@ -55,11 +55,21 @@ export const messagesAPI = {
   getMessages: (userId, params) => api.get(`/messages/${userId}`, { params }),
   getUnreadCount: () => api.get("/messages/unread-count"),
   delete: (id) => api.delete(`/messages/${id}`),
+  uploadFile: (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return api.post("/messages/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
 };
 
 // Chatbot APIs
 export const chatbotAPI = {
-  sendMessage: (data) => api.post("/chatbot/message", data),
+  sendMessage: (data) => {
+    const body = typeof data === "string" ? { message: data } : data;
+    return api.post("/chatbot/message", body);
+  },
   getSuggestions: () => api.get("/chatbot/suggestions"),
 };
 

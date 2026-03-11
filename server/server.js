@@ -2,16 +2,100 @@ require("dotenv").config();
 const dns = require("dns");
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const path = require("path");
+const { verifyToken } = require("./utils/jwt.util");
 
 const app = express();
+const httpServer = http.createServer(app);
+
+const clientOrigin = process.env.CLIENT_URL || "http://localhost:5173";
+
+// Socket.io
+const io = new Server(httpServer, {
+  cors: { origin: clientOrigin, credentials: true },
+});
+
+// Socket.io auth middleware
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) return next(new Error("Authentication required"));
+  const decoded = verifyToken(token);
+  if (!decoded) return next(new Error("Invalid token"));
+  socket.userId = decoded.userId;
+  socket.userRole = decoded.role;
+  next();
+});
+
+// Track online users: userId -> Set of socketIds
+const onlineUsers = new Map();
+
+io.on("connection", (socket) => {
+  const userId = socket.userId;
+
+  // Track online status
+  if (!onlineUsers.has(userId)) onlineUsers.set(userId, new Set());
+  onlineUsers.get(userId).add(socket.id);
+  io.emit("user-online", userId);
+
+  // Join personal room for direct messages
+  socket.join(`user:${userId}`);
+
+  socket.on("join-conversation", (conversationId) => {
+    socket.join(`conversation:${conversationId}`);
+  });
+
+  socket.on("leave-conversation", (conversationId) => {
+    socket.leave(`conversation:${conversationId}`);
+  });
+
+  socket.on("typing", ({ conversationId, recipientId }) => {
+    socket.to(`conversation:${conversationId}`).emit("typing", {
+      userId,
+      conversationId,
+    });
+    // Also send to recipient's personal room in case they haven't joined conversation
+    socket.to(`user:${recipientId}`).emit("typing", {
+      userId,
+      conversationId,
+    });
+  });
+
+  socket.on("stop-typing", ({ conversationId, recipientId }) => {
+    socket.to(`conversation:${conversationId}`).emit("stop-typing", {
+      userId,
+      conversationId,
+    });
+    socket.to(`user:${recipientId}`).emit("stop-typing", {
+      userId,
+      conversationId,
+    });
+  });
+
+  socket.on("disconnect", () => {
+    const sockets = onlineUsers.get(userId);
+    if (sockets) {
+      sockets.delete(socket.id);
+      if (sockets.size === 0) {
+        onlineUsers.delete(userId);
+        io.emit("user-offline", userId);
+      }
+    }
+  });
+});
+
+// Make io accessible to controllers
+app.set("io", io);
+app.set("onlineUsers", onlineUsers);
 
 // Middleware
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: clientOrigin,
     credentials: true,
   }),
 );
@@ -19,12 +103,12 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// Serve uploaded files
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
 // MongoDB Connection
 mongoose
-  .connect(process.env.MONGODB_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
+  .connect(process.env.MONGODB_URI)
   .then(() => console.log("✓ MongoDB connected successfully"))
   .catch((err) => {
     console.error("✗ MongoDB connection error:", err);
@@ -70,9 +154,9 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+httpServer.listen(PORT, () => {
   console.log(`✓ Server running on port ${PORT}`);
   console.log(`✓ Environment: ${process.env.NODE_ENV}`);
 });
 
-module.exports = app;
+module.exports = { app, httpServer, io };

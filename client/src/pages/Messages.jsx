@@ -1,12 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Navbar from "../components/common/Navbar";
 import ConversationList from "../components/messages/ConversationList";
 import MessageThread from "../components/messages/MessageThread";
 import { messagesAPI } from "../api";
+import { useSocket } from "../context/SocketContext";
 
 const Messages = () => {
   const queryClient = useQueryClient();
+  const { socket } = useSocket();
   const [selectedConversation, setSelectedConversation] = useState(null);
 
   // Fetch conversations
@@ -16,7 +18,7 @@ const Messages = () => {
       const response = await messagesAPI.getConversations();
       return response.data.data;
     },
-    refetchInterval: 30000, // Refetch every 30 seconds
+    refetchInterval: 30000,
   });
 
   // Fetch messages for selected conversation
@@ -24,39 +26,89 @@ const Messages = () => {
     queryKey: ["messages", selectedConversation?.participant?._id],
     queryFn: async () => {
       if (!selectedConversation) return [];
-      const response = await messagesAPI.getAll({
-        otherUserId: selectedConversation.participant._id,
-      });
+      const response = await messagesAPI.getMessages(
+        selectedConversation.participant._id,
+      );
       return response.data.data;
     },
     enabled: !!selectedConversation,
-    refetchInterval: 5000, // Refetch messages every 5 seconds
   });
+
+  // Join/leave conversation rooms via socket
+  useEffect(() => {
+    if (!socket || !selectedConversation?.conversationId) return;
+    socket.emit("join-conversation", selectedConversation.conversationId);
+    return () => {
+      socket.emit("leave-conversation", selectedConversation.conversationId);
+    };
+  }, [socket, selectedConversation?.conversationId]);
+
+  // Listen for real-time messages
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewMessage = (message) => {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      if (selectedConversation?.participant?._id) {
+        queryClient.invalidateQueries({
+          queryKey: ["messages", selectedConversation.participant._id],
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["unreadCount"] });
+    };
+
+    const handleMessagesRead = () => {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    };
+
+    socket.on("new-message", handleNewMessage);
+    socket.on("messages-read", handleMessagesRead);
+    return () => {
+      socket.off("new-message", handleNewMessage);
+      socket.off("messages-read", handleMessagesRead);
+    };
+  }, [socket, selectedConversation, queryClient]);
 
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: (content) =>
       messagesAPI.send({
-        recipient: selectedConversation.participant._id,
+        recipientId: selectedConversation.participant._id,
         content,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries([
-        "messages",
-        selectedConversation?.participant?._id,
-      ]);
-      queryClient.invalidateQueries(["conversations"]);
-    },
-    onError: (error) => {
-      alert(error.response?.data?.message || "Failed to send message");
+      queryClient.invalidateQueries({
+        queryKey: ["messages", selectedConversation?.participant?._id],
+      });
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
     },
   });
 
-  const handleSendMessage = (content) => {
-    if (selectedConversation) {
-      sendMessageMutation.mutate(content);
-    }
-  };
+  const handleSendMessage = useCallback(
+    (content) => {
+      if (selectedConversation) {
+        sendMessageMutation.mutate(content);
+      }
+    },
+    [selectedConversation, sendMessageMutation],
+  );
+
+  // Typing indicator handlers
+  const handleTyping = useCallback(() => {
+    if (!socket || !selectedConversation) return;
+    socket.emit("typing", {
+      conversationId: selectedConversation.conversationId,
+      recipientId: selectedConversation.participant._id,
+    });
+  }, [socket, selectedConversation]);
+
+  const handleStopTyping = useCallback(() => {
+    if (!socket || !selectedConversation) return;
+    socket.emit("stop-typing", {
+      conversationId: selectedConversation.conversationId,
+      recipientId: selectedConversation.participant._id,
+    });
+  }, [socket, selectedConversation]);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -109,6 +161,9 @@ const Messages = () => {
                 <MessageThread
                   messages={messagesData}
                   onSendMessage={handleSendMessage}
+                  onTyping={handleTyping}
+                  onStopTyping={handleStopTyping}
+                  conversationId={selectedConversation?.conversationId}
                 />
               </>
             ) : (

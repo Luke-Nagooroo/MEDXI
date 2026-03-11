@@ -1,6 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
 import {
   motion,
   AnimatePresence,
@@ -16,10 +22,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { useSocket } from "../context/SocketContext";
 import DraggableGrid from "../components/patient/DraggableGrid";
 import AddMetricModal from "../components/health/AddMetricModal";
 import MetricChart from "../components/health/MetricChart";
-import ChatbotWidget from "../components/chatbot/ChatbotWidget";
 import RecipesWidget from "../components/dashboard/RecipesWidget";
 import WearableDevices from "../components/wearables/WearableDevices";
 import GoogleFitConnect from "../components/GoogleFitConnect";
@@ -27,10 +33,24 @@ import FitMetricTile from "../components/patient/FitMetricTile";
 import ActivityOverview from "../components/patient/ActivityOverview";
 import PatientInsights from "../components/patient/PatientInsights";
 import PatientHero from "../components/patient/PatientHero";
-import DashboardSidebar from "../components/patient/DashboardSidebar";
+import DashboardDock from "../components/patient/DashboardDock";
 import MetricDetailModal from "../components/patient/MetricDetailModal";
-import FloatingAIButton from "../components/patient/FloatingAIButton";
+import AppointmentsCalendar from "../components/appointments/AppointmentsCalendar";
 import { BackgroundPaths } from "@/components/ui/background-paths";
+import {
+  ExpandableChat,
+  ExpandableChatHeader,
+  ExpandableChatBody,
+  ExpandableChatFooter,
+} from "@/components/ui/expandable-chat";
+import {
+  ChatBubble,
+  ChatBubbleAvatar,
+  ChatBubbleMessage,
+} from "@/components/ui/chat-bubble";
+import { ChatInput } from "@/components/ui/chat-input";
+import { ChatMessageList } from "@/components/ui/chat-message-list";
+import { Send, Paperclip, Mic, CornerDownLeft, Sparkles } from "lucide-react";
 
 import { AIInputWithLoading } from "@/components/ui/ai-input-with-loading";
 import { healthMetricsAPI, alertsAPI, chatbotAPI } from "../api";
@@ -105,7 +125,7 @@ const AlertsSection = ({ alertsData, onViewAllAlerts, theme }) => {
   const level = severityStyles[severity] || severityStyles.medium;
 
   return (
-    <div className="mb-6">
+    <div className="mb-6 cursor-pointer" onClick={onViewAllAlerts}>
       <Card className={cn(styles.card, level.card)}>
         <CardContent className="p-4">
           <div className="flex items-center justify-between gap-4">
@@ -142,6 +162,48 @@ const AlertsSection = ({ alertsData, onViewAllAlerts, theme }) => {
         </CardContent>
       </Card>
     </div>
+  );
+};
+
+/* ──── Critical Alert Persistent Banner ──── */
+const CriticalAlertBanner = ({ criticalAlerts, onNavigateAlerts }) => {
+  if (!criticalAlerts || criticalAlerts.length === 0) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="fixed top-0 left-0 right-0 z-40 cursor-pointer"
+      onClick={onNavigateAlerts}
+    >
+      <div className="bg-destructive text-destructive-foreground px-4 py-3 shadow-lg">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="animate-pulse">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="font-semibold">
+                {criticalAlerts.length} Critical Alert{criticalAlerts.length > 1 ? "s" : ""}
+              </span>
+              <span className="ml-2 text-sm opacity-90">
+                — {criticalAlerts[0]?.message || "Immediate attention required"}
+              </span>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={(e) => {
+              e.stopPropagation();
+              onNavigateAlerts();
+            }}
+          >
+            View Alerts
+          </Button>
+        </div>
+      </div>
+    </motion.div>
   );
 };
 
@@ -277,12 +339,178 @@ const AIAssistantSection = () => {
 };
 
 /* ════════════════════════════════════════════════════
+   ██  EXPANDABLE AI CHAT WIDGET  ██
+   ════════════════════════════════════════════════════ */
+const SAMPLE_QUESTIONS = [
+  "What should my blood pressure be?",
+  "Tips for better sleep",
+  "How to manage diabetes",
+  "Healthy meal ideas",
+  "What does my heart rate mean?",
+  "How much water should I drink?",
+];
+
+const ExpandableChatWidget = () => {
+  const { user } = useAuth();
+  const messageIdRef = useRef(2);
+  const userInitials = user?.profile
+    ? `${user.profile.firstName?.[0] ?? ""}${user.profile.lastName?.[0] ?? ""}`.toUpperCase() ||
+      "ME"
+    : "ME";
+  const [messages, setMessages] = useState([
+    {
+      id: 1,
+      content:
+        "Hello! I'm your MEDXI AI health assistant. How can I help you today?",
+      sender: "ai",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSend = async (text) => {
+    if (!text.trim() || isLoading) return;
+    const userMsgId = messageIdRef.current++;
+    setMessages((prev) => [
+      ...prev,
+      { id: userMsgId, content: text, sender: "user" },
+    ]);
+    setInput("");
+    setIsLoading(true);
+
+    try {
+      const response = await chatbotAPI.sendMessage(text);
+      const reply =
+        response.data?.data?.reply ||
+        response.data?.data?.response ||
+        response.data?.reply ||
+        "I'm not sure how to respond to that.";
+      const aiMsgId = messageIdRef.current++;
+      setMessages((prev) => [
+        ...prev,
+        { id: aiMsgId, content: reply, sender: "ai" },
+      ]);
+    } catch (err) {
+      const errMsgId = messageIdRef.current++;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: errMsgId,
+          content:
+            "Sorry, I'm having trouble connecting right now. Please try again.",
+          sender: "ai",
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleSend(input);
+  };
+
+  const showSamples = messages.length <= 1 && !isLoading;
+
+  return (
+    <ExpandableChat size="lg" position="bottom-right">
+      <ExpandableChatHeader className="flex-col text-center justify-center bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-t-2xl">
+        <h1 className="text-xl font-semibold">MEDXI AI Assistant</h1>
+        <p className="text-sm opacity-80">Ask me anything about your health</p>
+      </ExpandableChatHeader>
+
+      <ExpandableChatBody>
+        <ChatMessageList>
+          {messages.map((message) => (
+            <ChatBubble
+              key={message.id}
+              variant={message.sender === "user" ? "sent" : "received"}
+            >
+              <ChatBubbleAvatar
+                className="h-8 w-8 shrink-0"
+                fallback={message.sender === "user" ? userInitials : "XI"}
+                variant={message.sender === "user" ? undefined : "ai"}
+              />
+              <ChatBubbleMessage
+                variant={message.sender === "user" ? "sent" : "received"}
+              >
+                {message.content}
+              </ChatBubbleMessage>
+            </ChatBubble>
+          ))}
+
+          {isLoading && (
+            <ChatBubble variant="received">
+              <ChatBubbleAvatar
+                className="h-8 w-8 shrink-0"
+                fallback="XI"
+                variant="ai"
+              />
+              <ChatBubbleMessage isLoading />
+            </ChatBubble>
+          )}
+
+          {/* Predefined sample questions — inside message list so no extra scroll */}
+          {showSamples && (
+            <div className="px-1 pt-2">
+              <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3" />
+                Try asking
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SAMPLE_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    onClick={() => handleSend(q)}
+                    className="text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/20"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </ChatMessageList>
+      </ExpandableChatBody>
+
+      <ExpandableChatFooter>
+        <form
+          onSubmit={handleSubmit}
+          className="relative rounded-lg border bg-background focus-within:ring-1 focus-within:ring-ring p-1"
+        >
+          <ChatInput
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask about your health..."
+            className="min-h-12 resize-none rounded-lg bg-background border-0 p-3 shadow-none focus-visible:ring-0"
+          />
+          <div className="flex items-center p-3 pt-0 justify-end">
+            <Button
+              type="submit"
+              size="sm"
+              className="gap-1.5"
+              disabled={isLoading}
+              aria-busy={isLoading}
+            >
+              Send
+              <CornerDownLeft className="size-3.5" />
+            </Button>
+          </div>
+        </form>
+      </ExpandableChatFooter>
+    </ExpandableChat>
+  );
+};
+
+/* ════════════════════════════════════════════════════
    ██  PATIENT DASHBOARD  ██
    ════════════════════════════════════════════════════ */
 const PatientDashboard = () => {
   const { user } = useAuth();
   const { theme, mode, setTheme, setMode } = useTheme();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const heroRef = useRef(null);
 
   // Show splash on every page mount (login / navigation to dashboard)
@@ -291,7 +519,6 @@ const PatientDashboard = () => {
   const [activeTab, setActiveTab] = useState("overview");
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState(null);
-  const [showChatbot, setShowChatbot] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const isDragging = useRef(false);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -357,7 +584,7 @@ const PatientDashboard = () => {
   const dashboardY = useTransform(scrollYProgress, [0.5, 1], [40, 0]);
 
   // ── Data queries ──
-  const { data: latestMetrics, refetch: refetchMetrics } = useQuery({
+  const { data: dailyTotals } = useQuery({
     queryKey: ["dailyTotals"],
     queryFn: async () => {
       const response = await healthMetricsAPI.getDailyTotals();
@@ -366,6 +593,42 @@ const PatientDashboard = () => {
     refetchInterval: 60000,
   });
 
+  // Fallback to latest-ever values so tiles never show "--" when historical data exists
+  const { data: latestFallback } = useQuery({
+    queryKey: ["latestMetrics"],
+    queryFn: async () => {
+      const response = await healthMetricsAPI.getLatest();
+      return response.data.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Merge: today's totals take priority, fall back to latest reading
+  const latestMetrics = useMemo(() => {
+    const merged = {};
+    const allKeys = new Set([
+      ...Object.keys(dailyTotals || {}),
+      ...Object.keys(latestFallback || {}),
+    ]);
+    for (const key of allKeys) {
+      if (dailyTotals?.[key]) {
+        merged[key] = dailyTotals[key];
+      } else if (latestFallback?.[key]) {
+        merged[key] = {
+          value: latestFallback[key].value,
+          unit: latestFallback[key].unit,
+          timestamp: latestFallback[key].timestamp,
+        };
+      }
+    }
+    return merged;
+  }, [dailyTotals, latestFallback]);
+
+  const refetchMetrics = () => {
+    queryClient.invalidateQueries({ queryKey: ["dailyTotals"] });
+    queryClient.invalidateQueries({ queryKey: ["latestMetrics"] });
+  };
+
   const { data: alertsData } = useQuery({
     queryKey: ["alerts"],
     queryFn: async () => {
@@ -373,6 +636,32 @@ const PatientDashboard = () => {
       return response.data.data;
     },
   });
+
+  // Critical unacknowledged alerts — persistent banner
+  const { data: criticalAlerts } = useQuery({
+    queryKey: ["criticalAlerts"],
+    queryFn: async () => {
+      const response = await alertsAPI.getAll({
+        severity: "critical",
+        isAcknowledged: false,
+        limit: 10,
+      });
+      return response.data.data;
+    },
+    refetchInterval: 30000,
+  });
+
+  // Real-time: refetch alerts when a critical alert socket event arrives
+  const { socket } = useSocket();
+  useEffect(() => {
+    if (!socket) return;
+    const handler = () => {
+      queryClient.invalidateQueries({ queryKey: ["criticalAlerts"] });
+      queryClient.invalidateQueries({ queryKey: ["alerts"] });
+    };
+    socket.on("critical-alert", handler);
+    return () => socket.off("critical-alert", handler);
+  }, [socket, queryClient]);
 
   const { data: metricHistory } = useQuery({
     queryKey: ["metricHistory", selectedMetric],
@@ -480,13 +769,6 @@ const PatientDashboard = () => {
     }, 100);
   };
 
-  // ── Cycle theme ──
-  const cycleTheme = () => {
-    const themes = ["crimson", "medical", "midnight", "emerald"];
-    const idx = themes.indexOf(theme);
-    setTheme(themes[(idx + 1) % themes.length]);
-  };
-
   // ── Metric tiles config ──
   const defaultMetricKeys = [
     "heartRate",
@@ -535,13 +817,28 @@ const PatientDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* ── Left Sidebar Navigation (appears after scroll) ── */}
-      <DashboardSidebar
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        role="patient"
-        onThemeToggle={cycleTheme}
-        visible={pastHero}
+      {/* ── Bottom Dock Navigation (appears after scroll) ── */}
+      <AnimatePresence>
+        {pastHero && (
+          <motion.div
+            initial={{ opacity: 0, y: 60 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 60 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+          >
+            <DashboardDock
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              role="patient"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Critical Alert Persistent Banner ── */}
+      <CriticalAlertBanner
+        criticalAlerts={criticalAlerts}
+        onNavigateAlerts={() => navigate("/alerts")}
       />
 
       {/* ── Splash Screen ── */}
@@ -658,8 +955,7 @@ const PatientDashboard = () => {
       <motion.div
         id="patient-content"
         className={cn(
-          "relative z-10 min-h-screen pb-16 transition-[margin] duration-300",
-          pastHero ? "ml-[72px]" : "ml-0",
+          "relative z-10 min-h-screen pb-28 transition-[margin] duration-300",
         )}
         style={{
           opacity: dashboardOpacity,
@@ -788,19 +1084,8 @@ const PatientDashboard = () => {
             </div>
           )}
 
-          {/* ── Appointments Tab ── */}
-          {activeTab === "appointments" && (
-            <div className="text-center py-16">
-              <CalendarDays className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Appointments</h3>
-              <p className="text-muted-foreground mb-6">
-                Manage your upcoming and past appointments
-              </p>
-              <Button onClick={() => navigate("/appointments")}>
-                Go to Appointments
-              </Button>
-            </div>
-          )}
+          {/* ── Appointments Tab (full calendar inline) ── */}
+          {activeTab === "appointments" && <AppointmentsCalendar />}
 
           {/* ── Messages Tab ── */}
           {activeTab === "messages" && (
@@ -841,22 +1126,14 @@ const PatientDashboard = () => {
         onMetricAdded={refetchMetrics}
       />
 
-      {/* ── Floating XI AI Button (appears after scroll) ── */}
-      <FloatingAIButton
-        visible={pastHero}
-        onClick={() => setShowChatbot(true)}
-      />
+      {/* ── Expandable AI Chat (appears after scroll) ── */}
+      {pastHero && <ExpandableChatWidget />}
 
       {/* ── Modals ── */}
       <AddMetricModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={refetchMetrics}
-      />
-
-      <ChatbotWidget
-        isOpen={showChatbot}
-        onClose={() => setShowChatbot(false)}
       />
     </div>
   );

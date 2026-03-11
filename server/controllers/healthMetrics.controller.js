@@ -22,7 +22,7 @@ const ALERT_THRESHOLDS = {
 /**
  * Check if metric value triggers an alert
  */
-const checkAlertThreshold = async (metric) => {
+const checkAlertThreshold = async (metric, req) => {
   const threshold = ALERT_THRESHOLDS[metric.metricType];
   if (!threshold) return;
 
@@ -62,7 +62,7 @@ const checkAlertThreshold = async (metric) => {
   }
 
   if (shouldAlert) {
-    await Alert.create({
+    const alert = await Alert.create({
       userId: metric.userId,
       severity,
       type: "health-metric",
@@ -75,6 +75,26 @@ const checkAlertThreshold = async (metric) => {
         threshold,
       },
     });
+
+    // Emit socket event for critical/high alerts so providers get real-time notification
+    if ((severity === "critical" || severity === "high") && req) {
+      try {
+        const io = req.app.get("io");
+        if (io) {
+          io.emit("critical-alert", {
+            alertId: alert._id,
+            userId: metric.userId,
+            severity,
+            title: alert.title,
+            message,
+            metricSnapshot: alert.metricSnapshot,
+            createdAt: alert.createdAt,
+          });
+        }
+      } catch (e) {
+        console.error("Failed to emit critical alert socket event:", e);
+      }
+    }
   }
 };
 
@@ -104,7 +124,7 @@ const createMetric = async (req, res) => {
     });
 
     // Check if alert should be triggered
-    await checkAlertThreshold(metric);
+    await checkAlertThreshold(metric, req);
 
     // Award gamification points
     await awardPoints(userId, metricType);
@@ -220,6 +240,7 @@ const getLatestMetrics = async (req, res) => {
       "weight",
       "calories",
       "oxygenSaturation",
+      "distance",
     ];
 
     const latestMetrics = {};

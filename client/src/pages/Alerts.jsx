@@ -1,27 +1,34 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import {
   AlertTriangle,
   CheckCircle,
   Clock,
   Activity,
   ArrowLeft,
+  CalendarPlus,
+  MessageSquare,
+  Eye,
 } from "lucide-react";
 import { alertsAPI } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import DashboardSidebar from "../components/patient/DashboardSidebar";
+import DashboardDock from "../components/patient/DashboardDock";
+import BookAppointmentModal from "../components/appointments/BookAppointmentModal";
+import { useTheme } from "../context/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const Alerts = () => {
   const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState("all"); // all, active, resolved
+  const [bookingAlert, setBookingAlert] = useState(null); // alert to pre-fill booking modal
 
   // Fetch alerts
   const { data: alertsResponse, isLoading } = useQuery({
@@ -103,17 +110,31 @@ const Alerts = () => {
     if (routes[tabId]) navigate(routes[tabId]);
   };
 
+  const cycleTheme = () => {
+    const themes = ["crimson", "medical", "midnight", "emerald"];
+    const idx = themes.indexOf(theme);
+    setTheme(themes[(idx + 1) % themes.length]);
+  };
+
+  const formatMetricValue = (snapshot) => {
+    if (!snapshot) return null;
+    const val = snapshot.value;
+    if (typeof val === "object" && val.systolic != null) {
+      return `${val.systolic}/${val.diastolic}`;
+    }
+    return String(val);
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      <DashboardSidebar
+      <DashboardDock
         activeTab="alerts"
         onTabChange={handleSidebarNav}
         role={user?.role || "patient"}
-        visible={true}
       />
 
-      <div className="ml-[72px] flex justify-center">
-        <div className="w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex justify-center">
+        <div className="w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8 pb-28">
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center justify-between">
@@ -212,7 +233,24 @@ const Alerts = () => {
                           <p className="text-foreground/80 mb-3">
                             {alert.message}
                           </p>
-                          <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+
+                          {/* Metric Snapshot */}
+                          {alert.metricSnapshot?.value != null && (
+                            <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-background/60 border border-border px-3 py-2">
+                              <Activity className="w-4 h-4 text-primary" />
+                              <span className="text-sm font-medium text-foreground">
+                                {alert.metricSnapshot.metricType}:
+                              </span>
+                              <span className="text-lg font-bold text-primary">
+                                {formatMetricValue(alert.metricSnapshot)}
+                              </span>
+                              <span className="text-sm text-muted-foreground">
+                                {alert.metricSnapshot.unit}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex items-center space-x-4 text-sm text-muted-foreground mb-3">
                             <div className="flex items-center">
                               <Clock className="w-4 h-4 mr-1" />
                               {formatDate(alert.createdAt)}
@@ -226,6 +264,43 @@ const Alerts = () => {
                               </div>
                             )}
                           </div>
+
+                          {/* Action Buttons */}
+                          {user?.role === "patient" && (
+                            <div className="flex flex-wrap gap-2">
+                              {alert.metricSnapshot?.metricType && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    navigate("/dashboard");
+                                  }}
+                                  className="gap-1.5"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  View Reading
+                                </Button>
+                              )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setBookingAlert(alert)}
+                                className="gap-1.5"
+                              >
+                                <CalendarPlus className="w-3.5 h-3.5" />
+                                Book Appointment
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigate("/messages")}
+                                className="gap-1.5"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                Message Doctor
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
                       {!alert.isAcknowledged && (
@@ -254,6 +329,13 @@ const Alerts = () => {
           )}
         </div>
       </div>
+
+      {/* Book Appointment Modal (pre-filled from alert) */}
+      <BookAppointmentModal
+        isOpen={!!bookingAlert}
+        onClose={() => setBookingAlert(null)}
+        prefillReason={bookingAlert?.title || ""}
+      />
     </div>
   );
 };

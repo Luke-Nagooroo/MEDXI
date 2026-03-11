@@ -44,7 +44,7 @@ const SEVERITY_STYLES = {
 
 const SEVERITY_TABS = ["all", "critical", "high", "medium", "low"];
 
-const AlertsTab = ({ patientAlerts, patients }) => {
+const AlertsTab = ({ patientAlerts, patients, onPatientClick }) => {
   const queryClient = useQueryClient();
   const [severityFilter, setSeverityFilter] = useState("all");
   const [patientFilter, setPatientFilter] = useState("all");
@@ -166,7 +166,10 @@ const AlertsTab = ({ patientAlerts, patients }) => {
                           >
                             {alert.severity}
                           </span>
-                          <span className="text-sm font-medium text-primary">
+                          <span
+                            className="text-sm font-medium text-primary cursor-pointer hover:underline"
+                            onClick={() => onPatientClick && onPatientClick(alert.userId?._id)}
+                          >
                             {alert.userId?.profile?.firstName}{" "}
                             {alert.userId?.profile?.lastName}
                           </span>

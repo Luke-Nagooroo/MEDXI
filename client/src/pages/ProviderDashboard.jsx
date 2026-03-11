@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   motion,
@@ -435,7 +435,11 @@ const ProviderDashboard = () => {
             {activeTab === "messages" && <MessagesTab />}
 
             {activeTab === "alerts" && (
-              <AlertsTab patientAlerts={patientAlerts} patients={patients} />
+              <AlertsTab
+                patientAlerts={patientAlerts}
+                patients={patients}
+                onPatientClick={() => setActiveTab("patients")}
+              />
             )}
           </div>
         </main>
@@ -446,7 +450,6 @@ const ProviderDashboard = () => {
         activeTab={activeTab === "calendar" ? "appointments" : activeTab}
         onTabChange={handleDockTab}
         role="provider"
-        onThemeToggle={cycleTheme}
         className="lg:hidden"
       />
     </div>

@@ -1,4 +1,5 @@
 const User = require("../models/User.model");
+const crypto = require("crypto");
 const { google } = require("googleapis");
 const {
   generateAccessToken,
@@ -6,6 +7,7 @@ const {
   verifyToken,
 } = require("../utils/jwt.util");
 const { createAuditLog } = require("../middleware/audit.middleware");
+const emailService = require("../services/emailService");
 
 const GOOGLE_CLIENT_ID =
   process.env.GOOGLE_AUTH_CLIENT_ID || process.env.GOOGLE_FIT_CLIENT_ID;
@@ -230,7 +232,7 @@ const setPassword = async (req, res) => {
  */
 const updatePreferences = async (req, res) => {
   try {
-    const allowedThemes = ["medical", "midnight", "emerald"];
+    const allowedThemes = ["crimson", "medical", "midnight", "emerald"];
     const allowedModes = ["light", "dark"];
 
     const incomingTheme = req.body?.theme;
@@ -320,7 +322,28 @@ const register = async (req, res) => {
       userData.patientInfo = patientInfo;
     }
 
+    // Generate email verification token
+    const verificationToken = crypto.randomBytes(32).toString("hex");
+    userData.emailVerificationToken = crypto
+      .createHash("sha256")
+      .update(verificationToken)
+      .digest("hex");
+    userData.emailVerificationExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+
     const user = await User.create(userData);
+
+    // Send verification email (non-blocking, don't fail registration)
+    try {
+      const verificationUrl = `${
+        process.env.CLIENT_URL || "http://localhost:5173"
+      }/verify-email/${verificationToken}`;
+      await emailService.sendVerificationEmail(user.email, {
+        name: user.profile?.firstName || "User",
+        verificationUrl,
+      });
+    } catch (emailErr) {
+      console.error("Verification email failed:", emailErr.message);
+    }
 
     // Generate tokens
     const accessToken = generateAccessToken(user._id, user.role);
@@ -338,7 +361,7 @@ const register = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "User registered successfully",
+      message: "User registered successfully. Please verify your email.",
       data: {
         user: user.toJSON(),
         accessToken,
@@ -403,9 +426,13 @@ const login = async (req, res) => {
       userAgent: req.headers["user-agent"],
     });
 
+    const message = user.isEmailVerified
+      ? "Login successful"
+      : "Login successful. Please verify your email for full access.";
+
     res.json({
       success: true,
-      message: "Login successful",
+      message,
       data: {
         user: user.toJSON(),
         accessToken,
@@ -540,6 +567,157 @@ const getProviders = async (req, res) => {
   }
 };
 
+/**
+ * Verify email with token
+ */
+const verifyEmail = async (req, res) => {
+  try {
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+
+    const user = await User.findOne({
+      emailVerificationToken: hashedToken,
+      emailVerificationExpires: { $gt: Date.now() },
+    }).select("+emailVerificationToken +emailVerificationExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired verification token",
+      });
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Email verified successfully",
+    });
+  } catch (error) {
+    console.error("Verify email error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Email verification failed",
+    });
+  }
+};
+
+/**
+ * Forgot password – send reset email
+ */
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+
+    const user = await User.findOne({ email });
+
+    // Always return success to prevent email enumeration
+    if (!user) {
+      return res.json({
+        success: true,
+        message: "If that email exists, a reset link has been sent.",
+      });
+    }
+
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    user.passwordResetToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+    user.passwordResetExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+    await user.save({ validateBeforeSave: false });
+
+    try {
+      const resetUrl = `${
+        process.env.CLIENT_URL || "http://localhost:5173"
+      }/reset-password/${resetToken}`;
+      await emailService.sendPasswordResetEmail(user.email, {
+        name: user.profile?.firstName || "User",
+        resetUrl,
+      });
+    } catch (emailErr) {
+      user.passwordResetToken = undefined;
+      user.passwordResetExpires = undefined;
+      await user.save({ validateBeforeSave: false });
+      console.error("Reset email failed:", emailErr.message);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to send reset email. Please try again.",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "If that email exists, a reset link has been sent.",
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Something went wrong",
+    });
+  }
+};
+
+/**
+ * Reset password with token
+ */
+const resetPassword = async (req, res) => {
+  try {
+    const { password } = req.body;
+    if (!password || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters",
+      });
+    }
+
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: Date.now() },
+    }).select("+passwordResetToken +passwordResetExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired reset token",
+      });
+    }
+
+    user.password = password;
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Password reset successful. You can now log in.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Password reset failed",
+    });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -551,4 +729,7 @@ module.exports = {
   logout,
   getCurrentUser,
   getProviders,
+  verifyEmail,
+  forgotPassword,
+  resetPassword,
 };

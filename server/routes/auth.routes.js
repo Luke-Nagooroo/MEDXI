@@ -9,6 +9,9 @@ router.post("/login", authController.login);
 router.get("/google", authController.getGoogleAuthUrl);
 router.get("/google/callback", authController.handleGoogleCallback);
 router.post("/refresh", authController.refreshAccessToken);
+router.get("/verify-email/:token", authController.verifyEmail);
+router.post("/forgot-password", authController.forgotPassword);
+router.post("/reset-password/:token", authController.resetPassword);
 
 // Protected routes
 router.post("/logout", authenticate, authController.logout);

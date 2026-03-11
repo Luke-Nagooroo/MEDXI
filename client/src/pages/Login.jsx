@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -313,6 +313,14 @@ const Login = () => {
                       value={formData.password}
                       onChange={handleChange}
                     />
+                    <div className="text-right">
+                      <Link
+                        to="/forgot-password"
+                        className="text-xs text-rose-400 hover:text-rose-300"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
                   </div>
                 </div>
 

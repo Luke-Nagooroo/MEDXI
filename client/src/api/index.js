@@ -10,6 +10,10 @@ export const authAPI = {
   getCurrentUser: () => api.get("/auth/me"),
   refreshToken: (refreshToken) => api.post("/auth/refresh", { refreshToken }),
   getProviders: () => api.get("/auth/providers"),
+  verifyEmail: (token) => api.get(`/auth/verify-email/${token}`),
+  forgotPassword: (email) => api.post("/auth/forgot-password", { email }),
+  resetPassword: (token, data) =>
+    api.post(`/auth/reset-password/${token}`, data),
 };
 
 // Health Metrics APIs

@@ -118,7 +118,7 @@ const userSchema = new mongoose.Schema(
     uiPreferences: {
       theme: {
         type: String,
-        enum: ["medical", "midnight", "emerald"],
+        enum: ["crimson", "medical", "midnight", "emerald"],
         default: "midnight",
       },
       mode: {
@@ -134,6 +134,28 @@ const userSchema = new mongoose.Schema(
     lastLogin: Date,
     refreshToken: {
       type: String,
+      select: false,
+    },
+    // Email verification
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerificationToken: {
+      type: String,
+      select: false,
+    },
+    emailVerificationExpires: {
+      type: Date,
+      select: false,
+    },
+    // Password reset
+    passwordResetToken: {
+      type: String,
+      select: false,
+    },
+    passwordResetExpires: {
+      type: Date,
       select: false,
     },
     // Google Fit Integration

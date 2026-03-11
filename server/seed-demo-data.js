@@ -21,13 +21,14 @@ mongoose
   });
 
 // Existing provider account to attach demo data to
-const PROVIDER_EMAIL = "bruh@bruh.com";
+const PROVIDER_EMAIL = "provider@demo.com";
 
 const demoPatients = [
   {
     email: "patient@demo.com",
     password: "demo1234",
     role: "patient",
+    isEmailVerified: true,
     profile: {
       firstName: "Sarah",
       lastName: "Johnson",
@@ -46,6 +47,7 @@ const demoPatients = [
     email: "patient2@demo.com",
     password: "demo1234",
     role: "patient",
+    isEmailVerified: true,
     profile: {
       firstName: "James",
       lastName: "Williams",
@@ -64,6 +66,7 @@ const demoPatients = [
     email: "patient3@demo.com",
     password: "demo1234",
     role: "patient",
+    isEmailVerified: true,
     profile: {
       firstName: "Maria",
       lastName: "Garcia",
@@ -676,6 +679,24 @@ async function seedDatabase() {
       process.exit(1);
     }
     console.log(`  ✓ Found provider: ${provider.profile?.firstName} ${provider.profile?.lastName} (${provider.email})`);
+
+    // Set provider availability Mon-Fri 9-5
+    await User.updateOne(
+      { _id: provider._id },
+      {
+        $set: {
+          isEmailVerified: true,
+          "providerInfo.availability": [
+            { day: "Monday", startTime: "09:00", endTime: "17:00" },
+            { day: "Tuesday", startTime: "09:00", endTime: "17:00" },
+            { day: "Wednesday", startTime: "09:00", endTime: "17:00" },
+            { day: "Thursday", startTime: "09:00", endTime: "17:00" },
+            { day: "Friday", startTime: "09:00", endTime: "17:00" },
+          ],
+        },
+      },
+    );
+    console.log("  ✓ Set provider availability: Mon-Fri 9:00-17:00");
 
     // Clear existing demo patient accounts and related data
     const patientEmails = demoPatients.map((a) => a.email);

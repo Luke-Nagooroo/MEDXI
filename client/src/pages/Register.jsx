@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { BackgroundPaths } from "@/components/ui/background-paths";
 import { useAuth } from "../context/AuthContext";

@@ -224,7 +224,7 @@ export default function MetricDetailModal({
                     value={quickValue}
                     onChange={(e) => setQuickValue(e.target.value)}
                     placeholder={`${config.unit}…`}
-                    className="flex-1 h-10 rounded-xl bg-muted/50 border-0 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="flex-1 h-10 rounded-xl bg-muted/50 border-0 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/40"
                     onKeyDown={(e) => e.key === "Enter" && handleQuickAdd()}
                   />
                   <Button

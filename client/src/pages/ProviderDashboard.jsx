@@ -306,7 +306,7 @@ const ProviderDashboard = () => {
         style={{ opacity: dashboardOpacity, y: dashboardY }}
       >
         {/* ── Left Sidebar ── */}
-        <aside className="sticky top-0 h-screen w-64 shrink-0 bg-card/95 backdrop-blur-md border-r border-border shadow-sm flex flex-col z-40">
+        <aside className="hidden lg:flex sticky top-0 h-screen w-64 shrink-0 bg-card/95 backdrop-blur-md border-r border-border shadow-sm flex-col z-40">
           {/* Logo */}
           <div className="px-5 py-5 border-b border-border">
             <button
@@ -415,7 +415,7 @@ const ProviderDashboard = () => {
         </aside>
 
         {/* ── Main Content ── */}
-        <main className="flex-1 min-h-screen pt-6 pb-16 px-6 lg:px-10">
+        <main className="flex-1 min-h-screen pt-6 pb-24 lg:pb-16 px-4 sm:px-6 lg:px-10">
           <div id="dashboard-tabs" className="max-w-6xl mx-auto">
             {/* Tab Content */}
             {activeTab === "overview" && (

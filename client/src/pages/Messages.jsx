@@ -116,8 +116,8 @@ const Messages = () => {
 
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-card border border-border rounded-lg shadow-md h-[calc(100vh-12rem)] flex overflow-hidden theme-surface">
-          {/* Conversations Sidebar */}
-          <div className="w-1/3 border-r border-border">
+          {/* Conversations Sidebar — hidden on mobile when a conversation is selected */}
+          <div className={`w-full md:w-1/3 border-r border-border ${selectedConversation ? "hidden md:block" : ""}`}>
             <div className="p-4 border-b border-border">
               <h2 className="text-xl font-bold text-foreground">Messages</h2>
             </div>
@@ -128,13 +128,20 @@ const Messages = () => {
             />
           </div>
 
-          {/* Message Thread */}
-          <div className="flex-1 flex flex-col">
+          {/* Message Thread — hidden on mobile when no conversation is selected */}
+          <div className={`flex-1 flex flex-col ${!selectedConversation ? "hidden md:flex" : ""}`}>
             {selectedConversation ? (
               <>
                 {/* Thread Header */}
                 <div className="p-4 border-b border-border bg-card">
                   <div className="flex items-center">
+                    <button
+                      onClick={() => setSelectedConversation(null)}
+                      className="mr-3 p-1 rounded-md hover:bg-muted md:hidden"
+                      aria-label="Back to conversations"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
                     <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold mr-3">
                       {
                         selectedConversation.participant?.profile

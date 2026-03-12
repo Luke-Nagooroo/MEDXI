@@ -26,8 +26,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import DashboardSidebar from "../components/patient/DashboardSidebar";
-import BookAppointmentModal from "../components/appointments/BookAppointmentModal";
+import { useTheme } from "../context/ThemeContext";
+import DashboardDock from "../components/patient/DashboardDock";
+import AppointmentsCalendar from "../components/appointments/AppointmentsCalendar";
 import { appointmentsAPI, authAPI } from "../api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -491,219 +492,26 @@ const DayView = ({ currentDate, appointments, onSelectAppointment }) => {
 /* ═══════════ Appointments Page ═══════════ */
 const Appointments = () => {
   const { user } = useAuth();
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const [showBookModal, setShowBookModal] = useState(false);
-  const [viewMode, setViewMode] = useState("month");
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedAppointment, setSelectedAppointment] = useState(null);
-
-  // Calendar date range
-  const dateRange = useMemo(() => {
-    if (viewMode === "month") {
-      const ms = startOfMonth(currentDate);
-      const me = endOfMonth(currentDate);
-      return { startDate: startOfWeek(ms), endDate: endOfWeek(me) };
-    } else if (viewMode === "week") {
-      return {
-        startDate: startOfWeek(currentDate),
-        endDate: endOfWeek(currentDate),
-      };
-    }
-    const ds = new Date(currentDate);
-    ds.setHours(0, 0, 0, 0);
-    const de = new Date(currentDate);
-    de.setHours(23, 59, 59, 999);
-    return { startDate: ds, endDate: de };
-  }, [currentDate, viewMode]);
-
-  // Fetch appointments for visible range
-  const { data: appointments } = useQuery({
-    queryKey: [
-      "calendarAppointments",
-      dateRange.startDate.toISOString(),
-      dateRange.endDate.toISOString(),
-    ],
-    queryFn: async () => {
-      const response = await appointmentsAPI.getAll({
-        startDate: dateRange.startDate.toISOString(),
-        endDate: dateRange.endDate.toISOString(),
-      });
-      return response.data.data;
-    },
-  });
-
-  // Fetch providers for booking
-  const { data: providersData } = useQuery({
-    queryKey: ["providers"],
-    queryFn: async () => {
-      const response = await authAPI.getProviders();
-      return response.data.data;
-    },
-    enabled: user?.role === "patient",
-  });
-
-  // Cancel mutation
-  const cancelMutation = useMutation({
-    mutationFn: (id) => appointmentsAPI.cancel(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["calendarAppointments"] });
-      toast.success("Appointment cancelled");
-      setSelectedAppointment(null);
-    },
-    onError: (err) => {
-      toast.error(err.response?.data?.message || "Failed to cancel");
-    },
-  });
-
-  const appointmentsByDate = useMemo(() => {
-    const map = {};
-    (appointments || []).forEach((appt) => {
-      const key = format(new Date(appt.scheduledAt), "yyyy-MM-dd");
-      if (!map[key]) map[key] = [];
-      map[key].push(appt);
-    });
-    return map;
-  }, [appointments]);
-
-  const navigate = (dir) => {
-    if (viewMode === "month") setCurrentDate(addMonths(currentDate, dir));
-    else if (viewMode === "week") setCurrentDate(addWeeks(currentDate, dir));
-    else setCurrentDate(addDays(currentDate, dir));
-  };
-
-  const getDateLabel = () => {
-    if (viewMode === "month") return format(currentDate, "MMMM yyyy");
-    if (viewMode === "week") {
-      const s = startOfWeek(currentDate);
-      const e = endOfWeek(currentDate);
-      return `${format(s, "MMM d")} - ${format(e, "MMM d, yyyy")}`;
-    }
-    return format(currentDate, "EEEE, MMMM d, yyyy");
-  };
+  const { theme, setTheme } = useTheme();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <DashboardSidebar
+      <DashboardDock
         activeTab="appointments"
         onTabChange={() => {}}
         role={user?.role || "patient"}
-        visible={true}
       />
 
-      <div className="ml-[72px] flex justify-center">
-        <div className="w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex justify-center">
+        <div className="w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-8 pb-28">
           {/* Header */}
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-3xl font-bold text-foreground">
-                Appointments
-              </h2>
-              <p className="text-muted-foreground mt-1">
-                Manage your healthcare appointments
-              </p>
-            </div>
-            {user?.role === "patient" && (
-              <Button onClick={() => setShowBookModal(true)}>
-                + Book Appointment
-              </Button>
-            )}
+          <div className="mb-6">
+            <h2 className="text-3xl font-bold text-foreground">Appointments</h2>
           </div>
 
-          {/* Calendar Controls */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentDate(new Date())}
-              >
-                Today
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => navigate(1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-              <h3 className="text-xl font-semibold text-foreground ml-2">
-                {getDateLabel()}
-              </h3>
-            </div>
-            <Select value={viewMode} onValueChange={setViewMode}>
-              <SelectTrigger className="w-[130px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="month">Month</SelectItem>
-                <SelectItem value="week">Week</SelectItem>
-                <SelectItem value="day">Day</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Calendar */}
-          <Card>
-            <CardContent className="p-0">
-              {viewMode === "month" && (
-                <MonthView
-                  currentDate={currentDate}
-                  appointmentsByDate={appointmentsByDate}
-                  onSelectDay={(d) => {
-                    setCurrentDate(d);
-                    setViewMode("day");
-                  }}
-                  onSelectAppointment={setSelectedAppointment}
-                />
-              )}
-              {viewMode === "week" && (
-                <WeekView
-                  currentDate={currentDate}
-                  appointmentsByDate={appointmentsByDate}
-                  onSelectAppointment={setSelectedAppointment}
-                />
-              )}
-              {viewMode === "day" && (
-                <DayView
-                  currentDate={currentDate}
-                  appointments={
-                    appointmentsByDate[format(currentDate, "yyyy-MM-dd")] || []
-                  }
-                  onSelectAppointment={setSelectedAppointment}
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Legend */}
-          <div className="flex flex-wrap gap-4 mt-4 text-xs text-muted-foreground">
-            {Object.entries(TYPE_COLORS).map(([type, color]) => (
-              <div key={type} className="flex items-center gap-1.5">
-                <div className={cn("w-3 h-3 rounded-full", color)} />
-                <span className="capitalize">{type.replace("-", " ")}</span>
-              </div>
-            ))}
-          </div>
+          <AppointmentsCalendar />
         </div>
       </div>
-
-      {/* Appointment Detail Modal */}
-      <AppointmentModal
-        appointment={selectedAppointment}
-        isOpen={!!selectedAppointment}
-        onClose={() => setSelectedAppointment(null)}
-        onCancel={(id) => cancelMutation.mutate(id)}
-        isCancelling={cancelMutation.isPending}
-      />
-
-      {/* Book Appointment Modal */}
-      {user?.role === "patient" && (
-        <BookAppointmentModal
-          isOpen={showBookModal}
-          onClose={() => setShowBookModal(false)}
-          providers={providersData}
-        />
-      )}
     </div>
   );
 };

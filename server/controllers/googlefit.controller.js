@@ -293,7 +293,7 @@ async function syncGoogleFitData(userId) {
       console.log("Steps data not available or error:", error.message);
     }
 
-    // Fetch Heart Rate
+    // Fetch Heart Rate — 5-min buckets for granular Apple Watch data
     try {
       const heartRateResponse = await fitness.users.dataset.aggregate({
         userId: "me",
@@ -303,7 +303,7 @@ async function syncGoogleFitData(userId) {
               dataTypeName: "com.google.heart_rate.bpm",
             },
           ],
-          bucketByTime: { durationMillis: 3600000 }, // Hourly buckets
+          bucketByTime: { durationMillis: 300000 }, // 5-minute buckets
           startTimeMillis: startTime,
           endTimeMillis: endTime,
         },
@@ -579,7 +579,7 @@ async function syncGoogleFitData(userId) {
       console.log("Blood glucose data not available or error:", error.message);
     }
 
-    // Fetch Oxygen Saturation
+    // Fetch Oxygen Saturation — 15-min buckets for granular data
     try {
       const oxygenResponse = await fitness.users.dataset.aggregate({
         userId: "me",
@@ -589,7 +589,7 @@ async function syncGoogleFitData(userId) {
               dataTypeName: "com.google.oxygen_saturation",
             },
           ],
-          bucketByTime: { durationMillis: 3600000 }, // Hourly buckets
+          bucketByTime: { durationMillis: 900000 }, // 15-minute buckets
           startTimeMillis: startTime,
           endTimeMillis: endTime,
         },

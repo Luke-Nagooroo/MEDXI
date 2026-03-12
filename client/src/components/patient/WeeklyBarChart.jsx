@@ -31,8 +31,8 @@ const AVG_METRICS = new Set([
   "weight",
 ]);
 
-// Cumulative metrics — multiple readings/day represent running totals, use max
-const CUMULATIVE_METRICS = new Set(["steps", "calories", "distance"]);
+// Cumulative metrics — delta readings per bucket, summed for totals
+// (kept for reference but aggregation now always uses sum)
 
 /**
  * Activity bar chart supporting day (hourly), week (daily), and month (daily) views.
@@ -47,7 +47,6 @@ export default function WeeklyBarChart({
   className,
 }) {
   const shouldAverage = AVG_METRICS.has(metricType);
-  const isCumulative = CUMULATIVE_METRICS.has(metricType);
 
   const extractValue = (m) => {
     const v =
@@ -55,6 +54,28 @@ export default function WeeklyBarChart({
         ? (m.value.value ?? m.value.systolic)
         : m.value;
     return Number(v) || 0;
+  };
+
+  /**
+   * For non-averaged metrics (steps, calories, distance, sleep) with many
+   * fine-grained readings per day, a plain SUM over-counts and a plain MAX
+   * under-counts.  The reliable approach is:
+   *   1. Group readings into 1-hour slots
+   *   2. Take the MAX inside each hour  (handles overlapping readings)
+   *   3. SUM the hourly maxes           (hours don't overlap)
+   */
+  const dailyTotal = (metrics) => {
+    if (shouldAverage) {
+      const sum = metrics.reduce((s, m) => s + extractValue(m), 0);
+      return sum / metrics.length;
+    }
+    const hourlyMax = {};
+    metrics.forEach((m) => {
+      const h = new Date(m.timestamp).getHours();
+      const v = extractValue(m);
+      hourlyMax[h] = Math.max(hourlyMax[h] || 0, v);
+    });
+    return Object.values(hourlyMax).reduce((s, v) => s + v, 0);
   };
 
   // Build chart buckets based on timeframe
@@ -72,16 +93,17 @@ export default function WeeklyBarChart({
 
         let value = 0;
         if (hourMetrics.length > 0) {
-          if (isCumulative) {
-            value = Math.max(...hourMetrics.map(extractValue));
-          } else {
+          if (shouldAverage) {
             const sum = hourMetrics.reduce((s, m) => s + extractValue(m), 0);
-            value = shouldAverage ? sum / hourMetrics.length : sum;
+            value = sum / hourMetrics.length;
+          } else {
+            // MAX of readings in this hour — one bar per hour
+            value = Math.max(...hourMetrics.map(extractValue));
           }
         }
 
         return {
-          label: hour === 12 ? "12p" : hour > 12 ? `${hour - 12}p` : `${hour}a`,
+          label: hour === 0 ? "12 AM" : hour === 12 ? "12 PM" : hour > 12 ? `${hour - 12} PM` : `${hour} AM`,
           value: Math.round(value),
           date: today,
           isToday: true,
@@ -101,12 +123,7 @@ export default function WeeklyBarChart({
 
         let value = 0;
         if (dayMetrics.length > 0) {
-          if (isCumulative) {
-            value = Math.max(...dayMetrics.map(extractValue));
-          } else {
-            const sum = dayMetrics.reduce((s, m) => s + extractValue(m), 0);
-            value = shouldAverage ? sum / dayMetrics.length : sum;
-          }
+          value = dailyTotal(dayMetrics);
         }
 
         return {
@@ -135,12 +152,7 @@ export default function WeeklyBarChart({
 
       let value = 0;
       if (dayMetrics.length > 0) {
-        if (isCumulative) {
-          value = Math.max(...dayMetrics.map(extractValue));
-        } else {
-          const sum = dayMetrics.reduce((s, m) => s + extractValue(m), 0);
-          value = shouldAverage ? sum / dayMetrics.length : sum;
-        }
+        value = dailyTotal(dayMetrics);
       }
 
       return {
@@ -151,49 +163,31 @@ export default function WeeklyBarChart({
         metGoal: goal ? value >= goal : false,
       };
     });
-  }, [data, goal, shouldAverage, isCumulative, timeframe]);
+  }, [data, goal, shouldAverage, timeframe]);
 
   // Header aggregate
   const daysWithData = chartData.filter((d) => d.value > 0);
 
-  // For cumulative day view, also compute from raw data as fallback
-  // (in case hourly bucketing misses entries, e.g. only one reading at 23:59)
-  const rawTodayMax = useMemo(() => {
-    if (timeframe !== "day" || !isCumulative) return 0;
-    const today = new Date();
-    const todayEntries = data.filter((m) =>
-      isSameDay(new Date(m.timestamp), today),
-    );
-    if (todayEntries.length === 0) return 0;
-    return Math.max(...todayEntries.map(extractValue));
-  }, [data, timeframe, isCumulative]);
-
-  const aggregate = shouldAverage
-    ? daysWithData.length > 0
-      ? Math.round(
-          daysWithData.reduce((s, d) => s + d.value, 0) / daysWithData.length,
-        )
-      : 0
-    : timeframe === "day"
-      ? isCumulative
-        ? Math.max(rawTodayMax, ...chartData.map((d) => d.value), 0)
-        : daysWithData.reduce((s, d) => s + d.value, 0)
-      : timeframe === "month"
-        ? daysWithData.length > 0
-          ? Math.round(
-              daysWithData.reduce((s, d) => s + d.value, 0) /
-                daysWithData.length,
-            )
-          : 0
-        : daysWithData.reduce((s, d) => s + d.value, 0);
+  const aggregate = (() => {
+    if (timeframe === "day") {
+      // Day view: average for avg-metrics, total (sum) for everything else
+      if (shouldAverage) {
+        return daysWithData.length > 0
+          ? Math.round(daysWithData.reduce((s, d) => s + d.value, 0) / daysWithData.length)
+          : 0;
+      }
+      return chartData.reduce((s, d) => s + d.value, 0);
+    }
+    // Week & Month: always show average per day
+    if (daysWithData.length === 0) return 0;
+    return Math.round(daysWithData.reduce((s, d) => s + d.value, 0) / daysWithData.length);
+  })();
 
   const aggregateLabel = shouldAverage
     ? `avg ${unit} ${timeframe === "day" ? "today" : timeframe === "month" ? "this month" : "this week"}`
     : timeframe === "day"
       ? `${unit} today`
-      : timeframe === "month"
-        ? `avg ${unit}/day this month`
-        : `${unit} this week`;
+      : `avg ${unit}/day ${timeframe === "week" ? "this week" : "this month"}`;
 
   const maxValue = Math.max(...chartData.map((d) => d.value), goal || 0) * 1.15;
 

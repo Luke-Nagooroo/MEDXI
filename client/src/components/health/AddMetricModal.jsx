@@ -165,7 +165,7 @@ const AddMetricModal = ({ isOpen, onClose, onSuccess }) => {
             <div>
               <Label className="mb-2">Notes (Optional)</Label>
               <textarea
-                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
                 rows="3"
                 placeholder="Any additional notes..."
                 value={formData.notes}

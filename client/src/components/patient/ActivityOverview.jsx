@@ -64,7 +64,8 @@ export default function ActivityOverview({ className }) {
       });
       return res.data.data || [];
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: 60 * 1000, // 1 minute stale time
+    refetchInterval: 2 * 60 * 1000, // auto-refetch every 2 minutes
   });
 
   const timeframeLabel = useMemo(() => {

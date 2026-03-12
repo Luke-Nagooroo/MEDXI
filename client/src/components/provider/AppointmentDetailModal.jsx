@@ -66,7 +66,8 @@ const AppointmentDetailModal = ({ appointment, isOpen, onClose }) => {
   });
 
   const cancelMutation = useMutation({
-    mutationFn: () => appointmentsAPI.cancel(appointment._id, "Cancelled by provider"),
+    mutationFn: () =>
+      appointmentsAPI.cancel(appointment._id, "Cancelled by provider"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendarAppointments"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
@@ -134,7 +135,10 @@ const AppointmentDetailModal = ({ appointment, isOpen, onClose }) => {
             <div className="flex items-center gap-3 text-sm">
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
               <span className="text-foreground">
-                {format(new Date(appointment.scheduledAt), "EEEE, MMMM d, yyyy")}
+                {format(
+                  new Date(appointment.scheduledAt),
+                  "EEEE, MMMM d, yyyy",
+                )}
               </span>
             </div>
             <div className="flex items-center gap-3 text-sm">
@@ -183,7 +187,7 @@ const AppointmentDetailModal = ({ appointment, isOpen, onClose }) => {
               <div>
                 <Label className="mb-2">Provider Notes</Label>
                 <textarea
-                  className="w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
                   rows="3"
                   placeholder="Add notes about this appointment..."
                   value={providerNotes}
@@ -194,7 +198,7 @@ const AppointmentDetailModal = ({ appointment, isOpen, onClose }) => {
               <div>
                 <Label className="mb-2">Diagnosis</Label>
                 <textarea
-                  className="w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
                   rows="2"
                   placeholder="Enter diagnosis..."
                   value={diagnosis}

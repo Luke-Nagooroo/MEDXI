@@ -40,12 +40,12 @@ export const DatePickerInput = ({
             <div className="flex gap-2 mb-3">
               <DatePicker.YearSelect
                 className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground cursor-pointer
-                  focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors
+                  focus:outline-hidden focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors
                   [&>option]:bg-card [&>option]:text-foreground"
               />
               <DatePicker.MonthSelect
                 className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground cursor-pointer
-                  focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors
+                  focus:outline-hidden focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors
                   [&>option]:bg-card [&>option]:text-foreground"
               />
             </div>

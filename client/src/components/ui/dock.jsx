@@ -125,7 +125,16 @@ function DockItem({ children, className, onClick }) {
     >
       {Children.map(children, (child) => {
         if (!isValidElement(child)) return child;
-        return cloneElement(child, { width, isHovered });
+        // Only pass motion values to Dock-aware components
+        if (
+          child.type === DockLabel ||
+          child.type === DockIcon ||
+          child.type?.displayName === "DockLabel" ||
+          child.type?.displayName === "DockIcon"
+        ) {
+          return cloneElement(child, { width, isHovered });
+        }
+        return child;
       })}
     </motion.div>
   );

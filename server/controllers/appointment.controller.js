@@ -354,6 +354,7 @@ const getProviderPatients = async (req, res) => {
       {
         $match: {
           providerId: new mongoose.Types.ObjectId(providerId),
+          status: { $ne: "cancelled" }, // Exclude cancelled appointments
         },
       },
       { $group: { _id: "$patientId" } },
@@ -374,6 +375,7 @@ const getProviderPatients = async (req, res) => {
           patientInfo: "$patient.patientInfo",
         },
       },
+      { $sort: { "profile.firstName": 1 } }, // Sort by first name
     ]);
 
     res.json({

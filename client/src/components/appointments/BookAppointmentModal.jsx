@@ -111,6 +111,7 @@ const BookAppointmentModal = ({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendarAppointments"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["providerPatients"] });
       onClose();
     },
     onError: (err) => {

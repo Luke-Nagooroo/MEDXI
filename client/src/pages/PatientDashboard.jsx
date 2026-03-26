@@ -35,6 +35,7 @@ import PatientInsights from "../components/patient/PatientInsights";
 import PatientHero from "../components/patient/PatientHero";
 import DashboardDock from "../components/patient/DashboardDock";
 import MetricDetailModal from "../components/patient/MetricDetailModal";
+import MessagesTab from "../components/patient/MessagesTab";
 import AppointmentsCalendar from "../components/appointments/AppointmentsCalendar";
 import { BackgroundPaths } from "@/components/ui/background-paths";
 import {
@@ -1088,18 +1089,7 @@ const PatientDashboard = () => {
           {activeTab === "appointments" && <AppointmentsCalendar />}
 
           {/* ── Messages Tab ── */}
-          {activeTab === "messages" && (
-            <div className="text-center py-16">
-              <MessageSquareText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Messages</h3>
-              <p className="text-muted-foreground mb-6">
-                Chat with your healthcare provider
-              </p>
-              <Button onClick={() => navigate("/messages")}>
-                Go to Messages
-              </Button>
-            </div>
-          )}
+          {activeTab === "messages" && <MessagesTab />}
 
           {/* ── Wearables Tab ── */}
           {activeTab === "wearables" && (

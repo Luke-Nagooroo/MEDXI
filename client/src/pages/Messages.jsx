@@ -3,13 +3,16 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Navbar from "../components/common/Navbar";
 import ConversationList from "../components/messages/ConversationList";
 import MessageThread from "../components/messages/MessageThread";
-import { messagesAPI } from "../api";
+import { messagesAPI, authAPI } from "../api";
 import { useSocket } from "../context/SocketContext";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 
 const Messages = () => {
   const queryClient = useQueryClient();
   const { socket } = useSocket();
   const [selectedConversation, setSelectedConversation] = useState(null);
+  const [showDoctorsList, setShowDoctorsList] = useState(false);
 
   // Fetch conversations
   const { data: conversationsData } = useQuery({
@@ -32,6 +35,15 @@ const Messages = () => {
       return response.data.data;
     },
     enabled: !!selectedConversation,
+  });
+
+  // Fetch available doctors
+  const { data: doctorsData } = useQuery({
+    queryKey: ["providers"],
+    queryFn: async () => {
+      const response = await authAPI.getProviders();
+      return response.data.data;
+    },
   });
 
   // Join/leave conversation rooms via socket
@@ -110,6 +122,18 @@ const Messages = () => {
     });
   }, [socket, selectedConversation]);
 
+  const handleStartConversation = (doctor) => {
+    setSelectedConversation({
+      conversationId: null,
+      participant: doctor,
+    });
+    setShowDoctorsList(false);
+    // Fetch existing messages if any
+    queryClient.invalidateQueries({
+      queryKey: ["messages", doctor._id],
+    });
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <Navbar />
@@ -117,15 +141,61 @@ const Messages = () => {
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-card border border-border rounded-lg shadow-md h-[calc(100vh-12rem)] flex overflow-hidden theme-surface">
           {/* Conversations Sidebar — hidden on mobile when a conversation is selected */}
-          <div className={`w-full md:w-1/3 border-r border-border ${selectedConversation ? "hidden md:block" : ""}`}>
+          <div className={`w-full md:w-1/3 border-r border-border ${selectedConversation ? "hidden md:block" : ""} flex flex-col`}>
             <div className="p-4 border-b border-border">
-              <h2 className="text-xl font-bold text-foreground">Messages</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-foreground flex-1">
+                  {showDoctorsList ? "Doctors" : "Messages"}
+                </h2>
+                <Button
+                  size="sm"
+                  variant={showDoctorsList ? "default" : "outline"}
+                  onClick={() => setShowDoctorsList(!showDoctorsList)}
+                  className="gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  New
+                </Button>
+              </div>
             </div>
-            <ConversationList
-              conversations={conversationsData}
-              selectedConversation={selectedConversation}
-              onSelectConversation={setSelectedConversation}
-            />
+            {showDoctorsList ? (
+              <div className="flex-1 overflow-y-auto">
+                {doctorsData && doctorsData.length > 0 ? (
+                  doctorsData.map((doctor) => (
+                    <div
+                      key={doctor._id}
+                      onClick={() => handleStartConversation(doctor)}
+                      className="p-4 border-b border-border cursor-pointer hover:bg-secondary/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold flex-shrink-0">
+                          {doctor.profile?.firstName?.[0]}
+                          {doctor.profile?.lastName?.[0]}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-sm font-semibold text-foreground truncate">
+                            Dr. {doctor.profile?.firstName} {doctor.profile?.lastName}
+                          </h3>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {doctor.providerInfo?.specialization || "Healthcare Provider"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground p-4 text-center">
+                    No doctors available
+                  </div>
+                )}
+              </div>
+            ) : (
+              <ConversationList
+                conversations={conversationsData}
+                selectedConversation={selectedConversation}
+                onSelectConversation={setSelectedConversation}
+              />
+            )}
           </div>
 
           {/* Message Thread — hidden on mobile when no conversation is selected */}
@@ -134,33 +204,43 @@ const Messages = () => {
               <>
                 {/* Thread Header */}
                 <div className="p-4 border-b border-border bg-card">
-                  <div className="flex items-center">
-                    <button
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <button
+                        onClick={() => setSelectedConversation(null)}
+                        className="mr-3 p-1 rounded-md hover:bg-muted md:hidden"
+                        aria-label="Back to conversations"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                      </button>
+                      <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold mr-3">
+                        {
+                          selectedConversation.participant?.profile
+                            ?.firstName?.[0]
+                        }
+                        {selectedConversation.participant?.profile?.lastName?.[0]}
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-foreground">
+                          {selectedConversation.participant?.profile?.firstName}{" "}
+                          {selectedConversation.participant?.profile?.lastName}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {selectedConversation.participant?.role === "provider"
+                            ? selectedConversation.participant?.profile
+                                ?.specialization || "Healthcare Provider"
+                            : "Patient"}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setSelectedConversation(null)}
-                      className="mr-3 p-1 rounded-md hover:bg-muted md:hidden"
-                      aria-label="Back to conversations"
+                      className="hidden md:flex"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                    </button>
-                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold mr-3">
-                      {
-                        selectedConversation.participant?.profile
-                          ?.firstName?.[0]
-                      }
-                      {selectedConversation.participant?.profile?.lastName?.[0]}
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground">
-                        {selectedConversation.participant?.profile?.firstName}{" "}
-                        {selectedConversation.participant?.profile?.lastName}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        {selectedConversation.participant?.role === "provider"
-                          ? selectedConversation.participant?.profile
-                              ?.specialization || "Healthcare Provider"
-                          : "Patient"}
-                      </p>
-                    </div>
+                      ×
+                    </Button>
                   </div>
                 </div>
 
@@ -178,7 +258,9 @@ const Messages = () => {
                 <div className="text-center">
                   <div className="text-6xl mb-4">💬</div>
                   <p className="text-lg">
-                    Select a conversation to start messaging
+                    {showDoctorsList
+                      ? "Select a doctor to start messaging"
+                      : "Select a conversation or create a new one"}
                   </p>
                 </div>
               </div>

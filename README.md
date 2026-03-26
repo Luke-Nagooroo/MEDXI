@@ -99,12 +99,13 @@ For Google OAuth (Login / Signup), also set:
 - `GOOGLE_AUTH_CLIENT_ID`
 - `GOOGLE_AUTH_CLIENT_SECRET`
 - `GOOGLE_AUTH_REDIRECT_URI`
-- `CLIENT_URL`
+- `CLIENT_URL` (single origin or comma-separated list, e.g. `http://localhost:5173,http://localhost:5174`)
 
 Google Console local URIs used by this app:
 
 - Authorized JavaScript origins:
   - `http://localhost:5173`
+  - `http://localhost:5174`
   - `http://localhost:5000`
 - Authorized redirect URIs:
   - `http://localhost:5000/api/auth/google/callback`
@@ -143,7 +144,7 @@ cd client
 npm run dev
 ```
 
-Client runs on `http://localhost:5173`
+Client runs on `http://localhost:5173` (or `http://localhost:5174` if 5173 is busy)
 
 If dependency imports fail after pull/update, reinstall dependencies in both folders:
 

@@ -690,10 +690,15 @@ const forgotPassword = async (req, res) => {
       const resetUrl = `${
         process.env.CLIENT_URL || "http://localhost:5173"
       }/reset-password/${resetToken}`;
-      await emailService.sendPasswordResetEmail(user.email, {
+      const emailResult = await emailService.sendPasswordResetEmail(user.email, {
         name: user.profile?.firstName || "User",
         resetUrl,
       });
+
+      // Check if email was actually sent (handle skipped/failed responses)
+      if (!emailResult.success && !emailResult.skipped) {
+        throw new Error(emailResult.error || "Failed to send email");
+      }
     } catch (emailErr) {
       user.passwordResetToken = undefined;
       user.passwordResetExpires = undefined;

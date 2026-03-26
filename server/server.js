@@ -16,11 +16,28 @@ const { verifyToken } = require("./utils/jwt.util");
 const app = express();
 const httpServer = http.createServer(app);
 
-const clientOrigin = process.env.CLIENT_URL || "http://localhost:5173";
+const defaultClientOrigins = ["http://localhost:5173", "http://localhost:5174"];
+const allowedClientOrigins = (process.env.CLIENT_URL || defaultClientOrigins.join(","))
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const isLocalDevOrigin = (origin) => /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+
+const isOriginAllowed = (origin) =>
+  allowedClientOrigins.includes(origin) ||
+  (process.env.NODE_ENV !== "production" && isLocalDevOrigin(origin));
+
+const corsOriginDelegate = (origin, callback) => {
+  // Allow non-browser clients (Postman/curl) that do not send an Origin header.
+  if (!origin) return callback(null, true);
+  if (isOriginAllowed(origin)) return callback(null, true);
+  return callback(new Error(`Not allowed by CORS: ${origin}`));
+};
 
 // Socket.io
 const io = new Server(httpServer, {
-  cors: { origin: clientOrigin, credentials: true },
+  cors: { origin: corsOriginDelegate, credentials: true },
 });
 
 // Socket.io auth middleware
@@ -98,7 +115,7 @@ app.set("onlineUsers", onlineUsers);
 // Middleware
 app.use(
   cors({
-    origin: clientOrigin,
+    origin: corsOriginDelegate,
     credentials: true,
   }),
 );
@@ -178,6 +195,7 @@ const PORT = process.env.PORT || 5000;
 httpServer.listen(PORT, () => {
   console.log(`✓ Server running on port ${PORT}`);
   console.log(`✓ Environment: ${process.env.NODE_ENV}`);
+  console.log(`✓ Allowed client origins: ${allowedClientOrigins.join(", ")}`);
 });
 
 module.exports = { app, httpServer, io };

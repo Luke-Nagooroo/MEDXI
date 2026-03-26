@@ -26,6 +26,7 @@ import MessagesTab from "../components/provider/MessagesTab";
 import AlertsTab from "../components/provider/AlertsTab";
 import { appointmentsAPI, alertsAPI, messagesAPI } from "../api";
 import DashboardDock from "../components/patient/DashboardDock";
+import { BackgroundPaths } from "@/components/ui/background-paths";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -75,12 +76,25 @@ const ProviderDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   const [showSplash, setShowSplash] = useState(true);
+  const [pastHero, setPastHero] = useState(false);
   const heroRef = useRef(null);
 
   // ── 2-second splash timer ──
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2000);
     return () => clearTimeout(timer);
+  }, []);
+
+  // ── Track when user scrolls past the hero ──
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY || document.documentElement.scrollTop;
+      const threshold = window.innerHeight * 0.55;
+      setPastHero(scrollY > threshold);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // ── Scroll-driven transitions for hero → dashboard ──
@@ -188,43 +202,66 @@ const ProviderDashboard = () => {
       <AnimatePresence>
         {showSplash && (
           <motion.div
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background overflow-hidden"
             exit={{ opacity: 0 }}
             transition={{ duration: 0.6, ease: "easeInOut" }}
           >
-            {/* Gradient blobs */}
+            {/* Background blobs */}
             <div className="absolute inset-0 overflow-hidden">
               <div className="absolute top-1/4 left-1/4 w-[28rem] h-[28rem] rounded-full blur-3xl opacity-60 bg-[var(--bg-effect-1)]" />
               <div className="absolute bottom-1/3 right-1/4 w-[22rem] h-[22rem] rounded-full blur-3xl opacity-50 bg-[var(--bg-effect-2)]" />
               <div className="absolute top-2/3 left-1/2 w-[18rem] h-[18rem] rounded-full blur-3xl opacity-40 bg-[var(--bg-effect-3)]" />
             </div>
 
-            {/* MEDXI Title */}
-            <motion.h1
-              className="relative text-[clamp(5rem,15vw,12rem)] font-black tracking-tighter leading-none select-none"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-            >
-              <span className="text-primary">MED</span>
-              <span className="text-foreground">XI</span>
-            </motion.h1>
+            {/* Logo halves stacked — MED slides up, XI slides down, welcome rises between */}
+            <div className="relative flex flex-col items-center">
+              {/* Top half: "MED" — slides up */}
+              <motion.span
+                className="text-[clamp(5rem,18vw,14rem)] font-black tracking-tighter leading-none select-none text-primary"
+                initial={{ opacity: 0, scale: 0.85, y: 0 }}
+                animate={{ opacity: 1, scale: 1, y: "-15vh" }}
+                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              >
+                MED
+              </motion.span>
+              {/* Bottom half: "XI" — slides down */}
+              <motion.span
+                className="text-[clamp(5rem,18vw,14rem)] font-black tracking-tighter leading-none select-none text-foreground -mt-[0.15em]"
+                initial={{ opacity: 0, scale: 0.85, y: 0 }}
+                animate={{ opacity: 1, scale: 1, y: "15vh" }}
+                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              >
+                XI
+              </motion.span>
+            </div>
 
-            {/* Welcome text */}
-            <motion.p
-              className="relative text-xl md:text-2xl text-foreground/60 mt-4 font-medium tracking-wide"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
+            {/* Welcome text — rises into the gap between halves */}
+            <motion.div
+              className="absolute inset-0 flex items-center justify-center pointer-events-none"
+              initial={{ opacity: 0, y: 30, scale: 0.8 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{
+                duration: 0.6,
+                delay: 0.3,
+                ease: [0.22, 1, 0.36, 1],
+              }}
             >
-              Welcome back, Dr. {user?.profile?.lastName}
-            </motion.p>
+              <p className="text-xl md:text-2xl text-foreground/70 font-medium tracking-wide whitespace-nowrap">
+                Welcome back, Dr. {user?.profile?.lastName}
+              </p>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* ── 70/30 Split: MEDXI hero (70vh) + Quick Panels (30vh) ── */}
-      <div ref={heroRef} className="h-screen flex flex-col">
+      <div ref={heroRef} className="h-screen flex flex-col relative">
+        {/* Background blobs for entire hero section */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-[28rem] h-[28rem] rounded-full blur-3xl opacity-60 bg-[var(--bg-effect-1)]" />
+          <div className="absolute bottom-1/3 right-1/4 w-[22rem] h-[22rem] rounded-full blur-3xl opacity-50 bg-[var(--bg-effect-2)]" />
+          <div className="absolute top-2/3 left-1/2 w-[18rem] h-[18rem] rounded-full blur-3xl opacity-40 bg-[var(--bg-effect-3)]" />
+        </div>
         {/* Top 70% — MEDXI + Welcome */}
         <motion.div
           className="flex-[7] relative flex flex-col items-center justify-center overflow-hidden"
@@ -300,123 +337,15 @@ const ProviderDashboard = () => {
         </motion.div>
       </div>
 
-      {/* ── Sidebar + Dashboard Layout ── */}
+      {/* ── Main Content Area ── */}
       <motion.div
-        className="relative z-10 flex min-h-screen"
+        className="relative z-10 w-full min-h-screen pb-28 transition-[margin] duration-300"
         style={{ opacity: dashboardOpacity, y: dashboardY }}
       >
-        {/* ── Left Sidebar ── */}
-        <aside className="hidden lg:flex sticky top-0 h-screen w-64 shrink-0 bg-card/95 backdrop-blur-md border-r border-border shadow-sm flex-col z-40">
-          {/* Logo */}
-          <div className="px-5 py-5 border-b border-border">
-            <button
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="text-2xl font-bold tracking-tight hover:opacity-90"
-            >
-              <span className="text-primary">MED</span>
-              <span className="text-foreground">XI</span>
-            </button>
-          </div>
-
-          {/* Tab Navigation */}
-          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const badge =
-                tab.key === "alerts" && activeAlertsCount > 0
-                  ? activeAlertsCount
-                  : tab.key === "messages" && unreadMessagesData > 0
-                    ? unreadMessagesData
-                    : null;
-
-              return (
-                <Button
-                  key={tab.key}
-                  variant="ghost"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={cn(
-                    "w-full justify-start rounded-lg border border-transparent px-3 py-2.5 text-sm font-medium transition-all flex items-center gap-2.5",
-                    activeTab === tab.key
-                      ? "bg-primary/15 text-primary border-primary/25 shadow-sm"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/40",
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {tab.label}
-                  {badge != null && (
-                    <span className="ml-auto bg-danger text-white text-xs rounded-full px-1.5 py-0.5 min-w-[18px] text-center leading-none">
-                      {badge}
-                    </span>
-                  )}
-                </Button>
-              );
-            })}
-          </nav>
-
-          {/* Theme Selectors */}
-          <div className="px-3 py-3 border-t border-border space-y-2">
-            <Select value={theme} onValueChange={setTheme}>
-              <SelectTrigger className="h-9 w-full rounded-xl border-border/80 bg-background/80 backdrop-blur-sm">
-                <div className="flex items-center gap-2">
-                  <Palette className="h-3.5 w-3.5 text-primary" />
-                  <SelectValue aria-label="Select color theme" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="medical">Medical</SelectItem>
-                <SelectItem value="midnight">Midnight</SelectItem>
-                <SelectItem value="emerald">Emerald</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={mode} onValueChange={setMode}>
-              <SelectTrigger className="h-9 w-full rounded-xl border-border/80 bg-background/80 backdrop-blur-sm">
-                <div className="flex items-center gap-2">
-                  {mode === "dark" ? (
-                    <MoonStar className="h-3.5 w-3.5 text-primary" />
-                  ) : (
-                    <SunMedium className="h-3.5 w-3.5 text-primary" />
-                  )}
-                  <SelectValue aria-label="Select color mode" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="light">Light</SelectItem>
-                <SelectItem value="dark">Dark</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* User Info + Actions */}
-          <div className="px-3 py-4 border-t border-border space-y-2">
-            <div className="px-2 mb-2">
-              <p className="text-sm font-medium text-foreground truncate">
-                {user?.profile?.firstName} {user?.profile?.lastName}
-              </p>
-              <p className="text-xs text-muted-foreground">{user?.role}</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start text-muted-foreground hover:text-foreground"
-              onClick={() => navigate("/profile")}
-            >
-              Profile
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start text-muted-foreground hover:text-foreground"
-              onClick={handleLogout}
-            >
-              Logout
-            </Button>
-          </div>
-        </aside>
-
-        {/* ── Main Content ── */}
-        <main className="flex-1 min-h-screen pt-6 pb-24 lg:pb-16 px-4 sm:px-6 lg:px-10">
-          <div id="dashboard-tabs" className="max-w-6xl mx-auto">
+        {/* Animated path lines behind dashboard */}
+        <BackgroundPaths className="opacity-30 fixed inset-0 z-0 pointer-events-none" />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-[1]">
+          <div id="dashboard-tabs">
             {/* Tab Content */}
             {activeTab === "overview" && (
               <OverviewTab
@@ -445,13 +374,23 @@ const ProviderDashboard = () => {
         </main>
       </motion.div>
 
-      {/* ── Bottom Dock Navigation (mobile + supplement) ── */}
-      <DashboardDock
-        activeTab={activeTab === "calendar" ? "appointments" : activeTab}
-        onTabChange={handleDockTab}
-        role="provider"
-        className="lg:hidden"
-      />
+      {/* ── Bottom Dock Navigation (appears after scroll) ── */}
+      <AnimatePresence>
+        {pastHero && (
+          <motion.div
+            initial={{ opacity: 0, y: 60 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 60 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+          >
+            <DashboardDock
+              activeTab={activeTab === "calendar" ? "appointments" : activeTab}
+              onTabChange={handleDockTab}
+              role="provider"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

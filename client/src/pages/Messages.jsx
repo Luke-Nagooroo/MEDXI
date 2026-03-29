@@ -5,12 +5,18 @@ import ConversationList from "../components/messages/ConversationList";
 import MessageThread from "../components/messages/MessageThread";
 import { messagesAPI, authAPI } from "../api";
 import { useSocket } from "../context/SocketContext";
+import { useAuth } from "../context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
+
+// Mirrors server-side Message.createConversationId
+const createConversationId = (id1, id2) =>
+  [id1.toString(), id2.toString()].sort().join("_");
 
 const Messages = () => {
   const queryClient = useQueryClient();
   const { socket } = useSocket();
+  const { user } = useAuth();
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [showDoctorsList, setShowDoctorsList] = useState(false);
 
@@ -93,6 +99,10 @@ const Messages = () => {
         queryKey: ["messages", selectedConversation?.participant?._id],
       });
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      // After first message sent, switch from doctors list to conversations view
+      if (showDoctorsList) {
+        setShowDoctorsList(false);
+      }
     },
   });
 
@@ -123,12 +133,15 @@ const Messages = () => {
   }, [socket, selectedConversation]);
 
   const handleStartConversation = (doctor) => {
+    const convId = user?._id
+      ? createConversationId(user._id, doctor._id)
+      : null;
     setSelectedConversation({
-      conversationId: null,
+      conversationId: convId,
       participant: doctor,
     });
-    setShowDoctorsList(false);
-    // Fetch existing messages if any
+    // Don't hide doctors list yet — switch to conversations view only after
+    // the first message is sent (handled in sendMessageMutation.onSuccess)
     queryClient.invalidateQueries({
       queryKey: ["messages", doctor._id],
     });
@@ -165,7 +178,11 @@ const Messages = () => {
                     <div
                       key={doctor._id}
                       onClick={() => handleStartConversation(doctor)}
-                      className="p-4 border-b border-border cursor-pointer hover:bg-secondary/30 transition-colors"
+                      className={`p-4 border-b border-border cursor-pointer hover:bg-secondary/30 transition-colors ${
+                        selectedConversation?.participant?._id === doctor._id
+                          ? "bg-primary/15"
+                          : ""
+                      }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold flex-shrink-0">

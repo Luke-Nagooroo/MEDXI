@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs wc:*)",
+      "Bash(find /c/Users/noobr/Documents/vscode/virtualhealthcompanion/client/src -type f \\\\\\(-name *Dashboard* -o -name *dashboard* \\\\\\) ! -path */node_modules/*)",
+      "Bash(grep -r \"pdf\\\\|csv\\\\|export\" /c/Users/noobr/Documents/vscode/virtualhealthcompanion/client/src --include=*.jsx --include=*.js -l)",
+      "Bash(grep -r \"education\\\\|resource\\\\|help\\\\|faq\\\\|feedback\\\\|support\" /c/Users/noobr/Documents/vscode/virtualhealthcompanion/client/src --include=*.jsx --include=*.js -l)",
+      "Bash(grep -r \"gamification\\\\|awardPoints\\\\|getUserStats\\\\|leaderboard\" /c/Users/noobr/Documents/vscode/virtualhealthcompanion --include=*.js --include=*.jsx -n)",
+      "Bash(grep -r \"TODO\\\\|FIXME\\\\|XXX\" /c/Users/noobr/Documents/vscode/virtualhealthcompanion --include=*.js --include=*.jsx ! -path */node_modules/*)",
+      "Bash(grep -E \"^d|\\\\.js$\")",
+      "Bash(wc -l /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/models/*.js /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/controllers/*.js /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/routes/gamification.routes.js)",
+      "Bash(xargs grep:*)"
+    ]
+  }
+}

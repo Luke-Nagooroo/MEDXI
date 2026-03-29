@@ -33,16 +33,6 @@ const ACHIEVEMENT_DEFS = {
     },
     getStat: (stats) => stats.stats.totalMetricsLogged,
   },
-  meal_planner: {
-    title: "Meal Planner",
-    icon: "🍽️",
-    tiers: {
-      bronze: { target: 30, description: "Log 30 meals" },
-      silver: { target: 100, description: "Log 100 meals" },
-      gold: { target: 500, description: "Log 500 meals" },
-    },
-    getStat: (stats) => stats.stats.totalMealsLogged,
-  },
   med_adherent: {
     title: "Med Adherent",
     icon: "💊",
@@ -52,16 +42,6 @@ const ACHIEVEMENT_DEFS = {
       gold: { target: 500, description: "Take medications 500 times" },
     },
     getStat: (stats) => stats.stats.totalMedsTaken,
-  },
-  journal_keeper: {
-    title: "Journal Keeper",
-    icon: "📝",
-    tiers: {
-      bronze: { target: 10, description: "Write 10 journal entries" },
-      silver: { target: 50, description: "Write 50 journal entries" },
-      gold: { target: 200, description: "Write 200 journal entries" },
-    },
-    getStat: (stats) => stats.stats.totalJournalEntries,
   },
   conversation_starter: {
     title: "Conversation Starter",
@@ -98,15 +78,14 @@ const ACHIEVEMENT_DEFS = {
 // ── Daily Challenge Pool ──
 const DAILY_CHALLENGE_POOL = [
   { id: "log_blood_pressure", title: "Log your blood pressure", action: "log_metric", xpReward: 25 },
-  { id: "record_meal", title: "Record a meal", action: "log_meal", xpReward: 25 },
   { id: "take_medications", title: "Take your medications", action: "take_medication", xpReward: 30 },
-  { id: "write_journal", title: "Write a journal entry", action: "write_journal", xpReward: 30 },
   { id: "log_weight", title: "Log your weight", action: "log_metric", xpReward: 20 },
   { id: "check_heart_rate", title: "Check your heart rate", action: "log_metric", xpReward: 20 },
   { id: "log_steps", title: "Log 5,000 steps", action: "log_metric", xpReward: 40 },
-  { id: "rate_mood", title: "Rate your mood today", action: "write_journal", xpReward: 25 },
   { id: "log_sleep", title: "Log your sleep hours", action: "log_metric", xpReward: 25 },
   { id: "record_water", title: "Record your water intake", action: "log_metric", xpReward: 20 },
+  { id: "log_glucose", title: "Log your blood glucose", action: "log_metric", xpReward: 25 },
+  { id: "log_oxygen", title: "Check your oxygen levels", action: "log_metric", xpReward: 20 },
 ];
 
 // ── Weekly Challenge Pool ──
@@ -114,8 +93,8 @@ const WEEKLY_CHALLENGE_POOL = [
   { id: "log_metrics_5d", title: "Log metrics 5 out of 7 days", xpReward: 150, target: 5 },
   { id: "complete_dailies_3x", title: "Complete all daily challenges 3 times", xpReward: 200, target: 3 },
   { id: "maintain_7d_streak", title: "Maintain a 7-day streak", xpReward: 100, target: 7 },
-  { id: "log_meals_3d", title: "Log every meal for 3 days", xpReward: 120, target: 3 },
   { id: "take_meds_5d", title: "Take all medications for 5 days", xpReward: 150, target: 5 },
+  { id: "log_metrics_daily", title: "Log a health metric every day this week", xpReward: 120, target: 7 },
 ];
 
 // ── Helper: Calculate level from XP ──
@@ -228,36 +207,26 @@ const calculateWellnessScore = async (userId) => {
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-  // Domain: Vitals logging (weight 0.25)
+  // Domain: Vitals logging (weight 0.50)
   const metricsCount = await HealthMetric.countDocuments({
     userId,
     timestamp: { $gte: sevenDaysAgo },
   });
   const vitalsScore = Math.min(100, (metricsCount / 14) * 100); // ~2 metrics/day = 100
 
-  // For now, other domains use stats counters as proxies
-  // These will be enhanced when Medication, MealLog, Journal models exist
   const stats = await UserStats.findOne({ userId });
   if (!stats) return 0;
 
-  // Domain: Medication adherence (weight 0.25) — placeholder
+  // Domain: Medication adherence (weight 0.30)
   const medScore = stats.stats.totalMedsTaken > 0 ? Math.min(100, (stats.stats.totalMedsTaken / 7) * 100) : 0;
 
-  // Domain: Nutrition (weight 0.20) — placeholder
-  const nutritionScore = stats.stats.totalMealsLogged > 0 ? Math.min(100, (stats.stats.totalMealsLogged / 7) * 100) : 0;
-
-  // Domain: Activity (weight 0.15) — based on streak
+  // Domain: Activity / streak (weight 0.20) — based on streak
   const activityScore = stats.currentStreak > 0 ? Math.min(100, (stats.currentStreak / 7) * 100) : 0;
 
-  // Domain: Mental wellness (weight 0.15) — placeholder
-  const mentalScore = stats.stats.totalJournalEntries > 0 ? Math.min(100, (stats.stats.totalJournalEntries / 7) * 100) : 0;
-
   const score = Math.round(
-    vitalsScore * 0.25 +
-    medScore * 0.25 +
-    nutritionScore * 0.20 +
-    activityScore * 0.15 +
-    mentalScore * 0.15
+    vitalsScore * 0.50 +
+    medScore * 0.30 +
+    activityScore * 0.20
   );
 
   return Math.min(100, score);

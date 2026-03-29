@@ -18,7 +18,8 @@ export default function Progress() {
   const { data: stats, isLoading } = useQuery({
     queryKey: ["gamification-stats"],
     queryFn: () => gamificationAPI.getStats().then((r) => r.data.data),
-    staleTime: 30000,
+    staleTime: 10000,
+    refetchInterval: 15000,
   });
 
   if (isLoading) {
@@ -47,18 +48,21 @@ export default function Progress() {
       <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
         {/* Top row: Wellness Score + Level + Streak */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex items-center justify-center">
+          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex flex-col items-center gap-3">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Wellness Score</p>
             <WellnessScoreRing score={stats?.wellnessScore || 0} />
           </div>
 
-          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex items-center justify-center">
+          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex flex-col items-center gap-3">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Level & XP</p>
             <LevelBadge
               level={stats?.level || 1}
               xpProgress={stats?.xpProgress || {}}
             />
           </div>
 
-          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex items-center justify-center">
+          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex flex-col items-center gap-3">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Activity Streak</p>
             <StreakCounter
               currentStreak={stats?.currentStreak || 0}
               longestStreak={stats?.longestStreak || 0}

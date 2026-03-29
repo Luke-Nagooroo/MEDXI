@@ -12,13 +12,13 @@ export default function LevelBadge({ level = 1, xpProgress = {} }) {
     >
       {/* Badge */}
       <div className="relative">
-        <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground text-2xl font-black shadow-lg shadow-primary/25 overflow-hidden">
+        <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground text-2xl font-black shadow-lg shadow-primary/25 overflow-hidden relative">
           <span className="relative z-10">{level}</span>
-          {/* Shine effect */}
+          {/* Shine effect — clipped to badge bounds by overflow-hidden on parent */}
           <motion.div
             className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
             initial={{ x: "-100%" }}
-            animate={{ x: "200%" }}
+            animate={{ x: "100%" }}
             transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
           />
         </div>

@@ -85,6 +85,13 @@ export const googleFitAPI = {
   disconnect: () => api.post("/googlefit/disconnect"),
 };
 
+// Gamification APIs
+export const gamificationAPI = {
+  getStats: () => api.get("/gamification/stats"),
+  getLeaderboard: () => api.get("/gamification/leaderboard"),
+  claimChallenge: (id) => api.post(`/gamification/challenges/${id}/claim`),
+};
+
 // Admin APIs
 export const adminAPI = {
   getStats: () => api.get("/admin/stats"),

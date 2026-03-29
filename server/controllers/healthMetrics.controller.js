@@ -2,7 +2,7 @@ const HealthMetric = require("../models/HealthMetric.model");
 const Alert = require("../models/Alert.model");
 const mongoose = require("mongoose");
 const { createAuditLog } = require("../middleware/audit.middleware");
-const { awardPoints } = require("./gamification.controller");
+const { awardXP } = require("./gamification.controller");
 
 /**
  * Health metric thresholds for alert generation
@@ -126,8 +126,8 @@ const createMetric = async (req, res) => {
     // Check if alert should be triggered
     await checkAlertThreshold(metric, req);
 
-    // Award gamification points
-    await awardPoints(userId, metricType);
+    // Award gamification XP
+    await awardXP(userId, "log_metric", { metricType });
 
     // Audit log
     await createAuditLog(req.user._id, req.user.role, "edit-patient-data", {

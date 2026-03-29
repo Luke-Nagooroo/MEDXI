@@ -34,6 +34,9 @@ import ActivityOverview from "../components/patient/ActivityOverview";
 import PatientInsights from "../components/patient/PatientInsights";
 import PatientHero from "../components/patient/PatientHero";
 import DashboardDock from "../components/patient/DashboardDock";
+import WellnessScoreRing from "../components/gamification/WellnessScoreRing";
+import StreakCounter from "../components/gamification/StreakCounter";
+import DailyChallenges from "../components/gamification/DailyChallenges";
 import MetricDetailModal from "../components/patient/MetricDetailModal";
 import MessagesTab from "../components/patient/MessagesTab";
 import AppointmentsCalendar from "../components/appointments/AppointmentsCalendar";
@@ -54,7 +57,7 @@ import { ChatMessageList } from "@/components/ui/chat-message-list";
 import { Send, Paperclip, Mic, CornerDownLeft, Sparkles } from "lucide-react";
 
 import { AIInputWithLoading } from "@/components/ui/ai-input-with-loading";
-import { healthMetricsAPI, alertsAPI, chatbotAPI } from "../api";
+import { healthMetricsAPI, alertsAPI, chatbotAPI, gamificationAPI } from "../api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -638,6 +641,12 @@ const PatientDashboard = () => {
     },
   });
 
+  const { data: gamificationStats } = useQuery({
+    queryKey: ["gamification-stats"],
+    queryFn: () => gamificationAPI.getStats().then((r) => r.data.data),
+    staleTime: 30000,
+  });
+
   // Critical unacknowledged alerts — persistent banner
   const { data: criticalAlerts } = useQuery({
     queryKey: ["criticalAlerts"],
@@ -996,6 +1005,29 @@ const PatientDashboard = () => {
                 onViewAllAlerts={() => navigate("/alerts")}
                 theme={theme}
               />
+
+              {/* Gamification Quick Stats */}
+              {gamificationStats && (
+                <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Card className="flex items-center justify-center p-4">
+                    <WellnessScoreRing
+                      score={gamificationStats.wellnessScore || 0}
+                      size="sm"
+                    />
+                  </Card>
+                  <Card className="flex items-center justify-center p-4">
+                    <StreakCounter
+                      currentStreak={gamificationStats.currentStreak || 0}
+                      longestStreak={gamificationStats.longestStreak || 0}
+                      frozen={gamificationStats.streakFrozen || false}
+                    />
+                  </Card>
+                  <DailyChallenges
+                    challenges={gamificationStats.dailyChallenges || []}
+                    compact
+                  />
+                </div>
+              )}
 
               {/* Draggable Metric Tiles — react-grid-layout */}
               <Card className="overflow-hidden">

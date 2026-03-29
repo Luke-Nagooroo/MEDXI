@@ -10,6 +10,7 @@ const HealthMetric = require("./models/HealthMetric.model");
 const Appointment = require("./models/Appointment.model");
 const Message = require("./models/Message.model");
 const Alert = require("./models/Alert.model");
+const UserStats = require("./models/UserStats.model");
 
 // Connect to MongoDB
 mongoose
@@ -767,6 +768,102 @@ async function seedDatabase() {
     console.log(
       `  ✓ Created ${messages.length} messages (${unread} unread)`,
     );
+
+    // Generate gamification stats
+    console.log("\nGenerating gamification stats...");
+    await UserStats.deleteMany({
+      userId: { $in: patients.map((p) => p._id) },
+    });
+
+    const now = new Date();
+    const gamificationData = [
+      {
+        userId: patients[0]._id,
+        wellnessScore: 85,
+        xp: 4200,
+        level: 8,
+        currentStreak: 23,
+        longestStreak: 23,
+        streakFrozen: false,
+        lastActivityDate: now,
+        achievements: [
+          { type: "streak_master", tier: "bronze", title: "Streak Master", description: "Maintain a 7-day streak", icon: "🔥", unlockedAt: new Date(now - 16 * 86400000), progress: { current: 23, target: 7 } },
+          { type: "vital_signs_pro", tier: "bronze", title: "Vital Signs Pro", description: "Log 50 health metrics", icon: "📊", unlockedAt: new Date(now - 10 * 86400000), progress: { current: 72, target: 50 } },
+          { type: "daily_devotee", tier: "bronze", title: "Daily Devotee", description: "Complete daily challenges 10 times", icon: "📋", unlockedAt: new Date(now - 8 * 86400000), progress: { current: 18, target: 10 } },
+          { type: "conversation_starter", tier: "bronze", title: "Conversation Starter", description: "Send 10 messages", icon: "💬", unlockedAt: new Date(now - 12 * 86400000), progress: { current: 15, target: 10 } },
+          { type: "level_up", tier: "bronze", title: "Level Up", description: "Reach level 5", icon: "⬆️", unlockedAt: new Date(now - 14 * 86400000), progress: { current: 8, target: 5 } },
+          { type: "appointment_keeper", tier: "bronze", title: "Appointment Keeper", description: "Attend 5 appointments", icon: "📅", unlockedAt: new Date(now - 5 * 86400000), progress: { current: 6, target: 5 } },
+        ],
+        dailyChallenges: [
+          { id: "log_blood_pressure", title: "Log your blood pressure", description: "Log your blood pressure", xpReward: 25, action: "log_metric", completed: true, claimed: true, generatedAt: now },
+          { id: "write_journal", title: "Write a journal entry", description: "Write a journal entry", xpReward: 30, action: "write_journal", completed: false, claimed: false, generatedAt: now },
+          { id: "log_steps", title: "Log 5,000 steps", description: "Log 5,000 steps", xpReward: 40, action: "log_metric", completed: true, claimed: false, generatedAt: now },
+        ],
+        weeklyChallenges: [
+          { id: "log_metrics_5d", title: "Log metrics 5 out of 7 days", description: "Log metrics 5 out of 7 days", xpReward: 150, progress: { current: 4, target: 5 }, completed: false, claimed: false, generatedAt: now, expiresAt: new Date(now.getTime() + 3 * 86400000) },
+          { id: "maintain_7d_streak", title: "Maintain a 7-day streak", description: "Maintain a 7-day streak", xpReward: 100, progress: { current: 7, target: 7 }, completed: true, claimed: false, generatedAt: now, expiresAt: new Date(now.getTime() + 3 * 86400000) },
+        ],
+        stats: { totalMetricsLogged: 72, totalMealsLogged: 15, totalMedsTaken: 20, totalJournalEntries: 8, totalMessagesSent: 15, totalAppointmentsAttended: 6, daysActive: 23, dailyChallengesCompleted: 18 },
+        xpActionsToday: 3,
+        xpLastResetDate: now,
+      },
+      {
+        userId: patients[1]._id,
+        wellnessScore: 55,
+        xp: 1800,
+        level: 4,
+        currentStreak: 5,
+        longestStreak: 12,
+        streakFrozen: false,
+        lastActivityDate: now,
+        achievements: [
+          { type: "vital_signs_pro", tier: "bronze", title: "Vital Signs Pro", description: "Log 50 health metrics", icon: "📊", unlockedAt: new Date(now - 5 * 86400000), progress: { current: 55, target: 50 } },
+          { type: "conversation_starter", tier: "bronze", title: "Conversation Starter", description: "Send 10 messages", icon: "💬", unlockedAt: new Date(now - 3 * 86400000), progress: { current: 12, target: 10 } },
+        ],
+        dailyChallenges: [
+          { id: "take_medications", title: "Take your medications", description: "Take your medications", xpReward: 30, action: "take_medication", completed: false, claimed: false, generatedAt: now },
+          { id: "record_meal", title: "Record a meal", description: "Record a meal", xpReward: 25, action: "log_meal", completed: false, claimed: false, generatedAt: now },
+          { id: "check_heart_rate", title: "Check your heart rate", description: "Check your heart rate", xpReward: 20, action: "log_metric", completed: true, claimed: true, generatedAt: now },
+        ],
+        weeklyChallenges: [
+          { id: "log_meals_3d", title: "Log every meal for 3 days", description: "Log every meal for 3 days", xpReward: 120, progress: { current: 1, target: 3 }, completed: false, claimed: false, generatedAt: now, expiresAt: new Date(now.getTime() + 4 * 86400000) },
+          { id: "take_meds_5d", title: "Take all medications for 5 days", description: "Take all medications for 5 days", xpReward: 150, progress: { current: 2, target: 5 }, completed: false, claimed: false, generatedAt: now, expiresAt: new Date(now.getTime() + 4 * 86400000) },
+        ],
+        stats: { totalMetricsLogged: 55, totalMealsLogged: 8, totalMedsTaken: 10, totalJournalEntries: 3, totalMessagesSent: 12, totalAppointmentsAttended: 3, daysActive: 12, dailyChallengesCompleted: 7 },
+        xpActionsToday: 1,
+        xpLastResetDate: now,
+      },
+      {
+        userId: patients[2]._id,
+        wellnessScore: 30,
+        xp: 450,
+        level: 2,
+        currentStreak: 0,
+        longestStreak: 4,
+        streakFrozen: false,
+        lastActivityDate: new Date(now - 3 * 86400000),
+        achievements: [
+          { type: "vital_signs_pro", tier: "bronze", title: "Vital Signs Pro", description: "Log 50 health metrics", icon: "📊", unlockedAt: new Date(now - 2 * 86400000), progress: { current: 50, target: 50 } },
+        ],
+        dailyChallenges: [
+          { id: "log_weight", title: "Log your weight", description: "Log your weight", xpReward: 20, action: "log_metric", completed: false, claimed: false, generatedAt: now },
+          { id: "rate_mood", title: "Rate your mood today", description: "Rate your mood today", xpReward: 25, action: "write_journal", completed: false, claimed: false, generatedAt: now },
+          { id: "record_water", title: "Record your water intake", description: "Record your water intake", xpReward: 20, action: "log_metric", completed: false, claimed: false, generatedAt: now },
+        ],
+        weeklyChallenges: [
+          { id: "log_metrics_5d", title: "Log metrics 5 out of 7 days", description: "Log metrics 5 out of 7 days", xpReward: 150, progress: { current: 0, target: 5 }, completed: false, claimed: false, generatedAt: now, expiresAt: new Date(now.getTime() + 5 * 86400000) },
+          { id: "complete_dailies_3x", title: "Complete all daily challenges 3 times", description: "Complete all daily challenges 3 times", xpReward: 200, progress: { current: 0, target: 3 }, completed: false, claimed: false, generatedAt: now, expiresAt: new Date(now.getTime() + 5 * 86400000) },
+        ],
+        stats: { totalMetricsLogged: 50, totalMealsLogged: 2, totalMedsTaken: 3, totalJournalEntries: 1, totalMessagesSent: 4, totalAppointmentsAttended: 1, daysActive: 4, dailyChallengesCompleted: 2 },
+        xpActionsToday: 0,
+        xpLastResetDate: new Date(now - 3 * 86400000),
+      },
+    ];
+
+    for (const data of gamificationData) {
+      await UserStats.create(data);
+    }
+    console.log("  ✓ Created gamification stats for 3 patients");
 
     // Generate alerts
     console.log("\nGenerating alerts...");

@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  Trophy,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -27,6 +28,7 @@ const PATIENT_NAV = [
   { id: "messages", label: "Messages", icon: MessageSquare },
   { id: "wearables", label: "Wearables", icon: Watch },
   { id: "alerts", label: "Alerts", icon: Bell },
+  { id: "progress", label: "Progress", icon: Trophy },
 ];
 
 const PROVIDER_NAV = [
@@ -57,6 +59,8 @@ export default function DashboardSidebar({
   const handleNavClick = (id) => {
     if (id === "alerts") {
       navigate("/alerts");
+    } else if (id === "progress") {
+      navigate("/progress");
     } else {
       onTabChange(id);
     }

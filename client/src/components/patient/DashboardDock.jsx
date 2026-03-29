@@ -8,6 +8,8 @@ import {
   MessageSquare,
   Watch,
   Bell,
+  Trophy,
+  Pill,
   Palette,
   LogOut,
   User,
@@ -25,8 +27,10 @@ const PATIENT_NAV = [
   { id: "activity", label: "Activity", icon: Activity },
   { id: "appointments", label: "Appointments", icon: CalendarCheck },
   { id: "messages", label: "Messages", icon: MessageSquare },
+  { id: "medications", label: "Meds", icon: Pill },
   { id: "wearables", label: "Wearables", icon: Watch },
   { id: "alerts", label: "Alerts", icon: Bell },
+  { id: "progress", label: "Progress", icon: Trophy },
 ];
 
 const PROVIDER_NAV = [
@@ -64,6 +68,8 @@ export default function DashboardDock({
   const handleNavClick = (id) => {
     if (id === "alerts") {
       navigate("/alerts");
+    } else if (id === "progress") {
+      navigate("/progress");
     } else {
       onTabChange(id);
     }

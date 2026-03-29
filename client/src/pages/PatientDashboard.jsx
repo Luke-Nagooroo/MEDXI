@@ -38,6 +38,7 @@ import WellnessScoreRing from "../components/gamification/WellnessScoreRing";
 import StreakCounter from "../components/gamification/StreakCounter";
 import DailyChallenges from "../components/gamification/DailyChallenges";
 import MetricDetailModal from "../components/patient/MetricDetailModal";
+import MedicationDashboard from "../components/medication/MedicationDashboard";
 import MessagesTab from "../components/patient/MessagesTab";
 import AppointmentsCalendar from "../components/appointments/AppointmentsCalendar";
 import { BackgroundPaths } from "@/components/ui/background-paths";
@@ -984,6 +985,7 @@ const PatientDashboard = () => {
                 {activeTab === "activity" && "Activity"}
                 {activeTab === "appointments" && "Appointments"}
                 {activeTab === "messages" && "Messages"}
+                {activeTab === "medications" && "Medications"}
                 {activeTab === "wearables" && "Wearable Devices"}
               </h2>
             </div>
@@ -1122,6 +1124,9 @@ const PatientDashboard = () => {
 
           {/* ── Messages Tab ── */}
           {activeTab === "messages" && <MessagesTab />}
+
+          {/* ── Medications Tab ── */}
+          {activeTab === "medications" && <MedicationDashboard />}
 
           {/* ── Wearables Tab ── */}
           {activeTab === "wearables" && (

@@ -1,6 +1,5 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router";
 import { gamificationAPI } from "../api";
@@ -11,6 +10,7 @@ import DailyChallenges from "../components/gamification/DailyChallenges";
 import WeeklyChallenges from "../components/gamification/WeeklyChallenges";
 import AchievementGrid from "../components/gamification/AchievementGrid";
 import Leaderboard from "../components/gamification/Leaderboard";
+import DashboardDock from "../components/patient/DashboardDock";
 
 export default function Progress() {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ export default function Progress() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/40 px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
@@ -46,11 +46,7 @@ export default function Progress() {
 
       <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
         {/* Top row: Wellness Score + Level + Streak */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-6"
-        >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex items-center justify-center">
             <WellnessScoreRing score={stats?.wellnessScore || 0} />
           </div>
@@ -69,7 +65,7 @@ export default function Progress() {
               frozen={stats?.streakFrozen || false}
             />
           </div>
-        </motion.div>
+        </div>
 
         {/* Middle row: Daily + Weekly Challenges */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -81,6 +77,13 @@ export default function Progress() {
         <AchievementGrid achievements={stats?.achievements || []} />
         <Leaderboard />
       </div>
+
+      {/* Navigation Dock */}
+      <DashboardDock
+        activeTab="progress"
+        onTabChange={() => navigate("/dashboard")}
+        role="patient"
+      />
     </div>
   );
 }

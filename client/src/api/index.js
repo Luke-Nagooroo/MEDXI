@@ -85,6 +85,19 @@ export const googleFitAPI = {
   disconnect: () => api.post("/googlefit/disconnect"),
 };
 
+// Medication APIs
+export const medicationAPI = {
+  create: (data) => api.post("/medications", data),
+  getAll: (params) => api.get("/medications", { params }),
+  getToday: () => api.get("/medications/today"),
+  getByUser: (userId) => api.get(`/medications/user/${userId}`),
+  update: (id, data) => api.put(`/medications/${id}`, data),
+  delete: (id) => api.delete(`/medications/${id}`),
+  logAdherence: (id, data) => api.post(`/medications/${id}/log`, data),
+  getStats: (params) => api.get("/medications/stats", { params }),
+  getStatsByUser: (userId) => api.get(`/medications/stats/${userId}`),
+};
+
 // Gamification APIs
 export const gamificationAPI = {
   getStats: () => api.get("/gamification/stats"),

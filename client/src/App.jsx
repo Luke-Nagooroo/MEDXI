@@ -17,6 +17,8 @@ import Profile from "./pages/Profile";
 import Alerts from "./pages/Alerts";
 import NotFound from "./pages/NotFound";
 import Progress from "./pages/Progress";
+import Resources from "./pages/Resources";
+import Help from "./pages/Help";
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
@@ -186,6 +188,22 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["patient"]}>
               <Progress />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/resources"
+          element={
+            <ProtectedRoute allowedRoles={["patient"]}>
+              <Resources />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/help"
+          element={
+            <ProtectedRoute>
+              <Help />
             </ProtectedRoute>
           }
         />

@@ -112,6 +112,11 @@ export const exportAPI = {
   downloadPDF: (params) => api.get("/export/pdf", { params, responseType: "blob" }),
 };
 
+// Feedback APIs
+export const feedbackAPI = {
+  submit: (data) => api.post("/feedback", data),
+};
+
 // Admin APIs
 export const adminAPI = {
   getStats: () => api.get("/admin/stats"),

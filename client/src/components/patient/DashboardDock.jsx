@@ -16,6 +16,8 @@ import {
   Sun,
   Moon,
   Check,
+  BookOpen,
+  HelpCircle,
 } from "lucide-react";
 import { Dock, DockItem, DockIcon, DockLabel } from "@/components/ui/dock";
 import { useAuth } from "../../context/AuthContext";
@@ -31,6 +33,8 @@ const PATIENT_NAV = [
   { id: "wearables", label: "Wearables", icon: Watch },
   { id: "alerts", label: "Alerts", icon: Bell },
   { id: "progress", label: "Progress", icon: Trophy },
+  { id: "resources", label: "Learn", icon: BookOpen },
+  { id: "help", label: "Help", icon: HelpCircle },
 ];
 
 const PROVIDER_NAV = [
@@ -39,6 +43,7 @@ const PROVIDER_NAV = [
   { id: "appointments", label: "Appointments", icon: CalendarCheck },
   { id: "messages", label: "Messages", icon: MessageSquare },
   { id: "alerts", label: "Alerts", icon: Bell },
+  { id: "help", label: "Help", icon: HelpCircle },
 ];
 
 const THEME_META = {
@@ -70,6 +75,10 @@ export default function DashboardDock({
       navigate("/alerts");
     } else if (id === "progress") {
       navigate("/progress");
+    } else if (id === "resources") {
+      navigate("/resources");
+    } else if (id === "help") {
+      navigate("/help");
     } else {
       onTabChange(id);
     }

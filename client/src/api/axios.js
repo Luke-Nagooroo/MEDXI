@@ -44,12 +44,20 @@ api.interceptors.response.use(
 
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
           return api(originalRequest);
+        } else {
+          // No refresh token — clear everything and redirect
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("user");
+          sessionStorage.removeItem("medxi_splash_shown");
+          window.location.href = "/login";
+          return Promise.reject(error);
         }
       } catch (refreshError) {
         // Refresh failed, logout user
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("user");
+        sessionStorage.removeItem("medxi_splash_shown");
         window.location.href = "/login";
         return Promise.reject(refreshError);
       }

@@ -250,23 +250,27 @@ const MonthView = ({
   const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
   return (
-    <div>
-      <div className="grid grid-cols-7 border-b border-border">
-        {DAY_NAMES.map((name) => (
+    <div className="border border-border rounded-b-xl overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-border bg-muted/30">
+        {DAY_NAMES.map((name, i) => (
           <div
             key={name}
-            className="p-2 text-center text-xs font-semibold text-muted-foreground uppercase"
+            className={cn(
+              "p-2 text-center text-xs font-semibold text-muted-foreground uppercase",
+              i > 0 && "border-l border-border",
+            )}
           >
             {name}
           </div>
         ))}
       </div>
       <div className="grid grid-cols-7">
-        {days.map((day) => {
+        {days.map((day, idx) => {
           const key = format(day, "yyyy-MM-dd");
           const dayAppts = appointmentsByDate[key] || [];
           const isCurrentMonth = isSameMonth(day, currentDate);
           const isCurrentDay = isToday(day);
+          const isFirstInRow = idx % 7 === 0;
 
           return (
             <div
@@ -274,6 +278,7 @@ const MonthView = ({
               onClick={() => onSelectDay(day)}
               className={cn(
                 "min-h-[100px] border-b border-r border-border p-1.5 cursor-pointer transition-colors hover:bg-secondary/30",
+                isFirstInRow && "border-l border-border",
                 !isCurrentMonth && "bg-muted/30",
               )}
             >
@@ -337,9 +342,9 @@ const WeekView = ({ currentDate, appointmentsByDate, onSelectAppointment }) => {
   });
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto border border-border rounded-b-xl overflow-hidden">
       <div className="min-w-[700px]">
-        <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b border-border">
+        <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b border-border bg-muted/30">
           <div className="p-2" />
           {weekDays.map((day) => (
             <div
@@ -429,7 +434,7 @@ const DayView = ({ currentDate, appointments, onSelectAppointment }) => {
   });
 
   return (
-    <div>
+    <div className="border border-border rounded-b-xl overflow-hidden">
       <div
         className={cn(
           "p-4 border-b border-border text-center",

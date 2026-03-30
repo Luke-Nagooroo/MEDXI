@@ -518,8 +518,13 @@ const PatientDashboard = () => {
   const queryClient = useQueryClient();
   const heroRef = useRef(null);
 
-  // Show splash on every page mount (login / navigation to dashboard)
-  const [showSplash, setShowSplash] = useState(true);
+  // Show splash only once per browser session (resets on sign-out / new login)
+  const [showSplash, setShowSplash] = useState(() => {
+    const shown = sessionStorage.getItem("medxi_splash_shown");
+    if (shown) return false;
+    sessionStorage.setItem("medxi_splash_shown", "1");
+    return true;
+  });
   const [splashPhase, setSplashPhase] = useState("logo"); // "logo" -> "line" -> "done"
   const [activeTab, setActiveTab] = useState("overview");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -637,7 +642,7 @@ const PatientDashboard = () => {
   const { data: alertsData } = useQuery({
     queryKey: ["alerts"],
     queryFn: async () => {
-      const response = await alertsAPI.getAll({ limit: 5 });
+      const response = await alertsAPI.getAll({ isAcknowledged: false, limit: 5 });
       return response.data.data;
     },
   });
@@ -1011,19 +1016,41 @@ const PatientDashboard = () => {
               {/* Gamification Quick Stats */}
               {gamificationStats && (
                 <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Card className="flex items-center justify-center p-4">
-                    <WellnessScoreRing
-                      score={gamificationStats.wellnessScore || 0}
-                      size="sm"
-                    />
+                  {/* Wellness Score tile */}
+                  <Card className="hover:shadow-lg transition-shadow overflow-hidden">
+                    <CardContent className="p-0">
+                      <div className="flex flex-col items-center justify-center gap-3 pt-5 pb-4 px-5">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Wellness Score</p>
+                        <WellnessScoreRing
+                          score={gamificationStats.wellnessScore || 0}
+                          size="md"
+                        />
+                        <div className="text-center">
+                          <p className="text-3xl font-black text-foreground leading-none">{gamificationStats.wellnessScore || 0}</p>
+                          <p className="text-xs text-muted-foreground mt-1">out of 100</p>
+                        </div>
+                      </div>
+                    </CardContent>
                   </Card>
-                  <Card className="flex items-center justify-center p-4">
-                    <StreakCounter
-                      currentStreak={gamificationStats.currentStreak || 0}
-                      longestStreak={gamificationStats.longestStreak || 0}
-                      frozen={gamificationStats.streakFrozen || false}
-                    />
+
+                  {/* Activity Streak tile */}
+                  <Card className="hover:shadow-lg transition-shadow overflow-hidden">
+                    <CardContent className="p-0">
+                      <div className="flex flex-col items-center justify-center gap-3 pt-5 pb-4 px-5">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Activity Streak</p>
+                        <StreakCounter
+                          currentStreak={gamificationStats.currentStreak || 0}
+                          longestStreak={gamificationStats.longestStreak || 0}
+                          frozen={gamificationStats.streakFrozen || false}
+                        />
+                        <div className="text-center">
+                          <p className="text-3xl font-black text-foreground leading-none">{gamificationStats.currentStreak || 0}</p>
+                          <p className="text-xs text-muted-foreground mt-1">day streak · best: {gamificationStats.longestStreak || 0}</p>
+                        </div>
+                      </div>
+                    </CardContent>
                   </Card>
+
                   <DailyChallenges
                     challenges={gamificationStats.dailyChallenges || []}
                     compact

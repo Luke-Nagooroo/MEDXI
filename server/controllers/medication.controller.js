@@ -88,6 +88,24 @@ const deleteMedication = async (req, res) => {
     await medication.save();
     res.json({ message: "Medication deactivated" });
   } catch (error) {
+    console.error("Error deactivating medication:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+const hardDeleteMedication = async (req, res) => {
+  try {
+    const medication = await Medication.findById(req.params.id);
+    if (!medication) {
+      return res.status(404).json({ message: "Medication not found" });
+    }
+    if (medication.userId.toString() !== req.user._id.toString() && req.user.role !== "provider") {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    await Medication.deleteOne({ _id: req.params.id });
+    res.json({ message: "Medication permanently deleted" });
+  } catch (error) {
     console.error("Error deleting medication:", error);
     res.status(500).json({ message: "Server error" });
   }
@@ -234,6 +252,7 @@ module.exports = {
   getMedications,
   updateMedication,
   deleteMedication,
+  hardDeleteMedication,
   logAdherence,
   getAdherenceStats,
   getTodayStatus,

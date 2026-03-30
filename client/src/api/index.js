@@ -93,6 +93,7 @@ export const medicationAPI = {
   getByUser: (userId) => api.get(`/medications/user/${userId}`),
   update: (id, data) => api.put(`/medications/${id}`, data),
   delete: (id) => api.delete(`/medications/${id}`),
+  hardDelete: (id) => api.delete(`/medications/${id}/permanent`),
   logAdherence: (id, data) => api.post(`/medications/${id}/log`, data),
   getStats: (params) => api.get("/medications/stats", { params }),
   getStatsByUser: (userId) => api.get(`/medications/stats/${userId}`),

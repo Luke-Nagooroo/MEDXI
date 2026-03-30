@@ -74,7 +74,7 @@ export default function MedicationDashboard() {
 
       {/* Tab bar */}
       <div className="flex gap-1 p-1 bg-muted/40 rounded-xl w-fit">
-        {["today", "all", "stats"].map((t) => (
+        {["today", "all", "stats", "inactive"].map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -85,7 +85,7 @@ export default function MedicationDashboard() {
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {t === "stats" ? "Adherence" : t}
+            {t === "stats" ? "Adherence" : t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
@@ -159,10 +159,13 @@ export default function MedicationDashboard() {
       )}
 
       {/* All Medications */}
-      {tab === "all" && <MedicationList onAdd={() => setShowAddModal(true)} />}
+      {tab === "all" && <MedicationList onAdd={() => setShowAddModal(true)} showInactiveOnly={false} />}
 
       {/* Adherence Chart */}
       {tab === "stats" && <MedicationAdherenceChart />}
+
+      {/* Inactive Medications */}
+      {tab === "inactive" && <MedicationList onAdd={() => setShowAddModal(true)} showInactiveOnly={true} />}
 
       {showAddModal && (
         <AddMedicationModal

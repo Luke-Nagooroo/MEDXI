@@ -17,7 +17,6 @@ import {
   Activity,
   AlertTriangle,
   Plus,
-  Download,
 } from "lucide-react";
 import { useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext";
@@ -38,7 +37,6 @@ import StreakCounter from "../components/gamification/StreakCounter";
 import DailyChallenges from "../components/gamification/DailyChallenges";
 import MetricDetailModal from "../components/patient/MetricDetailModal";
 import MedicationDashboard from "../components/medication/MedicationDashboard";
-import ExportModal from "../components/export/ExportModal";
 import MessagesTab from "../components/patient/MessagesTab";
 import AppointmentsCalendar from "../components/appointments/AppointmentsCalendar";
 import { BackgroundPaths } from "@/components/ui/background-paths";
@@ -399,7 +397,6 @@ const PatientDashboard = () => {
   const [splashPhase, setSplashPhase] = useState("logo"); // "logo" -> "line" -> "done"
   const [activeTab, setActiveTab] = useState(location.state?.tab || "overview");
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showExportModal, setShowExportModal] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState(null);
   const [pastHero, setPastHero] = useState(false);
   const isDragging = useRef(false);
@@ -868,25 +865,14 @@ const PatientDashboard = () => {
                 {activeTab === "wearables" && "Wearable Devices"}
               </h2>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowExportModal(true)}
-                className="gap-2"
-              >
-                <Download className="h-4 w-4" />
-                Export
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => setShowAddModal(true)}
-                className="gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Track Data
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              onClick={() => setShowAddModal(true)}
+              className="gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Track Data
+            </Button>
           </div>
 
           {/* ── Overview Tab ── */}
@@ -1068,10 +1054,6 @@ const PatientDashboard = () => {
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={refetchMetrics}
-      />
-      <ExportModal
-        isOpen={showExportModal}
-        onClose={() => setShowExportModal(false)}
       />
     </div>
   );

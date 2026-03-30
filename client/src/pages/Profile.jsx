@@ -9,6 +9,7 @@ import {
   Edit3,
   Save,
   X,
+  Download,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -16,6 +17,7 @@ import { authAPI } from "../api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import ExportModal from "../components/export/ExportModal";
 
 const Profile = () => {
   const { user, refreshUser } = useAuth();
@@ -28,6 +30,7 @@ const Profile = () => {
     phone: user?.profile?.phone || "",
   });
   const [saving, setSaving] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
 
   const initials =
     `${(user?.profile?.firstName || "U")[0]}${(user?.profile?.lastName || "")[0] || ""}`.toUpperCase();
@@ -207,7 +210,30 @@ const Profile = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Export Health Data — patients only */}
+        {user?.role === "patient" && (
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>Health Data Export</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Download a copy of your health records as a PDF report or CSV spreadsheet.
+              </p>
+              <Button onClick={() => setShowExportModal(true)} className="gap-2">
+                <Download className="w-4 h-4" />
+                Export Health Data
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
+
+      <ExportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+      />
     </div>
   );
 };

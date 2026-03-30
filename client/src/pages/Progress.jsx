@@ -85,7 +85,7 @@ export default function Progress() {
       {/* Navigation Dock */}
       <DashboardDock
         activeTab="progress"
-        onTabChange={() => navigate("/dashboard")}
+        onTabChange={(tabId) => navigate("/dashboard", { state: { tab: tabId } })}
         role="patient"
       />
     </div>

@@ -49,6 +49,7 @@ const Alerts = () => {
     mutationFn: (alertId) => alertsAPI.acknowledge(alertId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      queryClient.invalidateQueries({ queryKey: ["criticalAlerts"] });
       toast.success("Alert resolved successfully");
     },
     onError: (error) => {
@@ -100,14 +101,7 @@ const Alerts = () => {
   };
 
   const handleSidebarNav = (tabId) => {
-    const routes = {
-      overview: "/dashboard",
-      activity: "/dashboard",
-      appointments: "/appointments",
-      messages: "/messages",
-      wearables: "/wearables",
-    };
-    if (routes[tabId]) navigate(routes[tabId]);
+    navigate("/dashboard", { state: { tab: tabId } });
   };
 
   const cycleTheme = () => {

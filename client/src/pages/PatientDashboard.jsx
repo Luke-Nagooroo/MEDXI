@@ -16,16 +16,14 @@ import {
 import {
   Activity,
   AlertTriangle,
-  CalendarDays,
-  MessageSquareText,
   Plus,
 } from "lucide-react";
+import { useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useSocket } from "../context/SocketContext";
 import DraggableGrid from "../components/patient/DraggableGrid";
 import AddMetricModal from "../components/health/AddMetricModal";
-import MetricChart from "../components/health/MetricChart";
 import RecipesWidget from "../components/dashboard/RecipesWidget";
 import WearableDevices from "../components/wearables/WearableDevices";
 import GoogleFitConnect from "../components/GoogleFitConnect";
@@ -55,9 +53,8 @@ import {
 } from "@/components/ui/chat-bubble";
 import { ChatInput } from "@/components/ui/chat-input";
 import { ChatMessageList } from "@/components/ui/chat-message-list";
-import { Send, Paperclip, Mic, CornerDownLeft, Sparkles } from "lucide-react";
+import { CornerDownLeft, Sparkles } from "lucide-react";
 
-import { AIInputWithLoading } from "@/components/ui/ai-input-with-loading";
 import { healthMetricsAPI, alertsAPI, chatbotAPI, gamificationAPI } from "../api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -212,136 +209,7 @@ const CriticalAlertBanner = ({ criticalAlerts, onNavigateAlerts }) => {
   );
 };
 
-/* ──── Chart Detail Modal ──── */
-const ChartSection = ({ selectedMetric, metricHistory, onClose }) => {
-  if (!selectedMetric || !metricHistory || metricHistory.length === 0)
-    return null;
-  return (
-    <div className="mb-8">
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-xl">
-            {selectedMetric.replace(/([A-Z])/g, " $1").trim()} - Last 7 Days
-          </CardTitle>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Close
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <MetricChart data={metricHistory} metricType={selectedMetric} />
-        </CardContent>
-      </Card>
-    </div>
-  );
-};
 
-/* ──── AI Assistant Section ──── */
-const AIAssistantSection = () => {
-  const [messages, setMessages] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const handleSubmit = async (text) => {
-    const userMsg = { role: "user", content: text, timestamp: new Date() };
-    setMessages((prev) => [...prev, userMsg]);
-    setIsLoading(true);
-
-    try {
-      const response = await chatbotAPI.sendMessage(text);
-      const reply =
-        response.data?.data?.reply ||
-        response.data?.reply ||
-        "I'm not sure how to respond to that.";
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: reply, timestamp: new Date() },
-      ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "Sorry, I'm having trouble connecting right now.",
-          timestamp: new Date(),
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-6"
-      >
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-foreground mb-2">
-            MEDXI AI Assistant
-          </h2>
-          <p className="text-muted-foreground">
-            Ask me anything about your health
-          </p>
-        </div>
-
-        {/* Chat Messages */}
-        {messages.length > 0 && (
-          <Card className="mb-4">
-            <CardContent className="p-4 max-h-[50vh] overflow-y-auto space-y-4">
-              {messages.map((msg, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "flex",
-                    msg.role === "user" ? "justify-end" : "justify-start",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "max-w-[80%] rounded-2xl px-4 py-3 text-sm",
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground rounded-br-md"
-                        : "bg-muted text-foreground rounded-bl-md",
-                    )}
-                  >
-                    {msg.content}
-                  </div>
-                </div>
-              ))}
-              {isLoading && (
-                <div className="flex justify-start">
-                  <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3 text-sm text-muted-foreground">
-                    <span className="animate-pulse">Thinking...</span>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </CardContent>
-          </Card>
-        )}
-
-        {/* AI Input */}
-        <AIInputWithLoading
-          onSubmit={handleSubmit}
-          placeholder="Ask about your health, medications, symptoms..."
-          loadingDuration={3000}
-          minHeight={56}
-          maxHeight={200}
-        />
-      </motion.div>
-    </div>
-  );
-};
 
 /* ════════════════════════════════════════════════════
    ██  EXPANDABLE AI CHAT WIDGET  ██
@@ -515,6 +383,7 @@ const PatientDashboard = () => {
   const { user } = useAuth();
   const { theme, mode, setTheme, setMode } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const heroRef = useRef(null);
 
@@ -526,7 +395,7 @@ const PatientDashboard = () => {
     return true;
   });
   const [splashPhase, setSplashPhase] = useState("logo"); // "logo" -> "line" -> "done"
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(location.state?.tab || "overview");
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState(null);
   const [pastHero, setPastHero] = useState(false);
@@ -637,6 +506,7 @@ const PatientDashboard = () => {
   const refetchMetrics = () => {
     queryClient.invalidateQueries({ queryKey: ["dailyTotals"] });
     queryClient.invalidateQueries({ queryKey: ["latestMetrics"] });
+    queryClient.invalidateQueries({ queryKey: ["activityData"] });
   };
 
   const { data: alertsData } = useQuery({
@@ -664,7 +534,8 @@ const PatientDashboard = () => {
       });
       return response.data.data;
     },
-    refetchInterval: 30000,
+    refetchInterval: 10000,
+    staleTime: 0,
   });
 
   // Real-time: refetch alerts when a critical alert socket event arrives
@@ -1018,35 +889,30 @@ const PatientDashboard = () => {
                 <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Wellness Score tile */}
                   <Card className="hover:shadow-lg transition-shadow overflow-hidden">
-                    <CardContent className="p-0">
-                      <div className="flex flex-col items-center justify-center gap-3 pt-5 pb-4 px-5">
+                    <CardContent className="p-0 h-full">
+                      <div className="h-full flex flex-col items-center justify-center gap-3 py-5 px-5">
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Wellness Score</p>
                         <WellnessScoreRing
                           score={gamificationStats.wellnessScore || 0}
                           size="md"
                         />
-                        <div className="text-center">
-                          <p className="text-3xl font-black text-foreground leading-none">{gamificationStats.wellnessScore || 0}</p>
-                          <p className="text-xs text-muted-foreground mt-1">out of 100</p>
-                        </div>
+                        <p className="text-sm font-semibold text-foreground">
+                          {gamificationStats.wellnessScore || 0} out of 100
+                        </p>
                       </div>
                     </CardContent>
                   </Card>
 
                   {/* Activity Streak tile */}
                   <Card className="hover:shadow-lg transition-shadow overflow-hidden">
-                    <CardContent className="p-0">
-                      <div className="flex flex-col items-center justify-center gap-3 pt-5 pb-4 px-5">
+                    <CardContent className="p-0 h-full">
+                      <div className="h-full flex flex-col items-center justify-center gap-3 py-5 px-5">
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Activity Streak</p>
                         <StreakCounter
                           currentStreak={gamificationStats.currentStreak || 0}
                           longestStreak={gamificationStats.longestStreak || 0}
                           frozen={gamificationStats.streakFrozen || false}
                         />
-                        <div className="text-center">
-                          <p className="text-3xl font-black text-foreground leading-none">{gamificationStats.currentStreak || 0}</p>
-                          <p className="text-xs text-muted-foreground mt-1">day streak · best: {gamificationStats.longestStreak || 0}</p>
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -1111,7 +977,7 @@ const PatientDashboard = () => {
 
               {/* Weekly Activity Overview */}
               <div className="mt-6">
-                <ActivityOverview />
+                <ActivityOverview serverDailyTotals={dailyTotals} />
               </div>
 
               {/* Insights + Recipes side by side */}
@@ -1141,7 +1007,7 @@ const PatientDashboard = () => {
                 </div>
               </section>
 
-              <ActivityOverview />
+              <ActivityOverview serverDailyTotals={dailyTotals} />
               <PatientInsights />
             </div>
           )}

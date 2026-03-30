@@ -33,6 +33,18 @@ const getAlerts = async (req, res) => {
       query.severity = severity;
     }
 
+    // Auto-exclude alerts acknowledged more than 3 days ago (resolved alerts expire)
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    query.$and = [
+      ...(query.$and || []),
+      {
+        $or: [
+          { isAcknowledged: false },
+          { isAcknowledged: true, acknowledgedAt: { $gte: threeDaysAgo } },
+        ],
+      },
+    ];
+
     const alerts = await Alert.find(query)
       .populate("userId", "profile.firstName profile.lastName")
       .sort({ createdAt: -1 })

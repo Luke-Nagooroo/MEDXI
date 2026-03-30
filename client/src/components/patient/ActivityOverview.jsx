@@ -41,7 +41,7 @@ const TIMEFRAMES = [
   { key: "month", label: "Month", days: 30 },
 ];
 
-export default function ActivityOverview({ className }) {
+export default function ActivityOverview({ className, serverDailyTotals }) {
   const [activeMetric, setActiveMetric] = useState("steps");
   const [timeframe, setTimeframe] = useState("week");
 
@@ -144,6 +144,7 @@ export default function ActivityOverview({ className }) {
                 unit={tab?.unit || ""}
                 color="hsl(var(--primary))"
                 timeframe={timeframe}
+                serverDayTotal={timeframe === "day" ? serverDailyTotals?.[activeMetric]?.value : undefined}
               />
             )}
           </motion.div>

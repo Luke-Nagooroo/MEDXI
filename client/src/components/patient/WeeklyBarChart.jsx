@@ -31,9 +31,6 @@ const AVG_METRICS = new Set([
   "weight",
 ]);
 
-// Cumulative metrics — delta readings per bucket, summed for totals
-// (kept for reference but aggregation now always uses sum)
-
 /**
  * Activity bar chart supporting day (hourly), week (daily), and month (daily) views.
  */
@@ -44,6 +41,7 @@ export default function WeeklyBarChart({
   unit = "",
   color = "hsl(var(--primary))",
   timeframe = "week",
+  serverDayTotal,
   className,
 }) {
   const shouldAverage = AVG_METRICS.has(metricType);
@@ -57,25 +55,17 @@ export default function WeeklyBarChart({
   };
 
   /**
-   * For non-averaged metrics (steps, calories, distance, sleep) with many
-   * fine-grained readings per day, a plain SUM over-counts and a plain MAX
-   * under-counts.  The reliable approach is:
-   *   1. Group readings into 1-hour slots
-   *   2. Take the MAX inside each hour  (handles overlapping readings)
-   *   3. SUM the hourly maxes           (hours don't overlap)
+   * Aggregate readings for one day/bucket.
+   * - Summable metrics (steps, calories, etc.): plain SUM — each reading is
+   *   an incremental value, matching the server's dailyTotals aggregation.
+   * - Averaged metrics (heartRate, SpO2, etc.): arithmetic mean.
    */
   const dailyTotal = (metrics) => {
     if (shouldAverage) {
       const sum = metrics.reduce((s, m) => s + extractValue(m), 0);
       return sum / metrics.length;
     }
-    const hourlyMax = {};
-    metrics.forEach((m) => {
-      const h = new Date(m.timestamp).getHours();
-      const v = extractValue(m);
-      hourlyMax[h] = Math.max(hourlyMax[h] || 0, v);
-    });
-    return Object.values(hourlyMax).reduce((s, v) => s + v, 0);
+    return metrics.reduce((s, m) => s + extractValue(m), 0);
   };
 
   // Build chart buckets based on timeframe
@@ -97,8 +87,7 @@ export default function WeeklyBarChart({
             const sum = hourMetrics.reduce((s, m) => s + extractValue(m), 0);
             value = sum / hourMetrics.length;
           } else {
-            // MAX of readings in this hour — one bar per hour
-            value = Math.max(...hourMetrics.map(extractValue));
+            value = hourMetrics.reduce((s, m) => s + extractValue(m), 0);
           }
         }
 
@@ -170,7 +159,9 @@ export default function WeeklyBarChart({
 
   const aggregate = (() => {
     if (timeframe === "day") {
-      // Day view: average for avg-metrics, total (sum) for everything else
+      // Use server-authoritative total if provided (matches metric tiles exactly)
+      if (serverDayTotal !== undefined) return Math.round(serverDayTotal);
+      // Fallback: average for avg-metrics, total (sum) for everything else
       if (shouldAverage) {
         return daysWithData.length > 0
           ? Math.round(daysWithData.reduce((s, d) => s + d.value, 0) / daysWithData.length)

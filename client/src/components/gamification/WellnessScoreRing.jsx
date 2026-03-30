@@ -59,7 +59,7 @@ export default function WellnessScoreRing({ score = 0, size = "lg" }) {
             {score}
           </motion.span>
           <span className="text-xs text-muted-foreground font-medium">
-            Wellness
+            points
           </span>
         </div>
       </div>

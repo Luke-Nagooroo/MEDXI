@@ -34,6 +34,7 @@ import PatientHero from "../components/patient/PatientHero";
 import DashboardDock from "../components/patient/DashboardDock";
 import WellnessScoreRing from "../components/gamification/WellnessScoreRing";
 import StreakCounter from "../components/gamification/StreakCounter";
+import LevelBadge from "../components/gamification/LevelBadge";
 import DailyChallenges from "../components/gamification/DailyChallenges";
 import MetricDetailModal from "../components/patient/MetricDetailModal";
 import MedicationDashboard from "../components/medication/MedicationDashboard";
@@ -56,6 +57,7 @@ import { ChatMessageList } from "@/components/ui/chat-message-list";
 import { CornerDownLeft, Sparkles } from "lucide-react";
 
 import { healthMetricsAPI, alertsAPI, chatbotAPI, gamificationAPI } from "../api";
+import { useToast } from "../context/ToastContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -385,6 +387,7 @@ const PatientDashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const heroRef = useRef(null);
 
   // Show splash only once per browser session (resets on sign-out / new login)
@@ -522,6 +525,57 @@ const PatientDashboard = () => {
     queryFn: () => gamificationAPI.getStats().then((r) => r.data.data),
     staleTime: 30000,
   });
+
+  // ── Milestone toasts (challenges + metrics) ──
+  const milestoneShownRef = useRef({});
+  useEffect(() => {
+    if (!gamificationStats?.dailyChallenges?.length) return;
+    const challenges = gamificationStats.dailyChallenges;
+    const total = challenges.length;
+    const completed = challenges.filter((c) => c.completed).length;
+    const pct = Math.round((completed / total) * 100);
+    const today = new Date().toDateString();
+
+    const key = (milestone) => `${today}_${milestone}`;
+
+    if (pct >= 100 && !milestoneShownRef.current[key(100)]) {
+      milestoneShownRef.current[key(100)] = true;
+      toast.success("All daily challenges complete! Amazing work today!", 5000);
+    } else if (pct >= 75 && !milestoneShownRef.current[key(75)]) {
+      milestoneShownRef.current[key(75)] = true;
+      toast.info("75% of today's challenges done — keep it up!", 4000);
+    } else if (pct >= 50 && !milestoneShownRef.current[key(50)]) {
+      milestoneShownRef.current[key(50)] = true;
+      toast.info("Halfway there! 50% of daily challenges complete.", 4000);
+    }
+  }, [gamificationStats]);
+
+  // ── Metric milestone toasts ──
+  const METRIC_GOALS = { steps: 10000, calories: 2000, sleep: 8, distance: 5 };
+  const METRIC_LABELS = { steps: "Steps", calories: "Calories", sleep: "Sleep", distance: "Distance" };
+  useEffect(() => {
+    if (!dailyTotals) return;
+    const today = new Date().toDateString();
+    const key = (metric, milestone) => `metric_${today}_${metric}_${milestone}`;
+
+    for (const [metric, goal] of Object.entries(METRIC_GOALS)) {
+      const val = dailyTotals[metric]?.value;
+      if (!val || !goal) continue;
+      const pct = (val / goal) * 100;
+      const label = METRIC_LABELS[metric];
+
+      if (pct >= 100 && !milestoneShownRef.current[key(metric, 100)]) {
+        milestoneShownRef.current[key(metric, 100)] = true;
+        toast.success(`${label} goal reached! You hit your daily target.`, 5000);
+      } else if (pct >= 75 && !milestoneShownRef.current[key(metric, 75)]) {
+        milestoneShownRef.current[key(metric, 75)] = true;
+        toast.info(`${label} at 75% — almost there!`, 4000);
+      } else if (pct >= 50 && !milestoneShownRef.current[key(metric, 50)]) {
+        milestoneShownRef.current[key(metric, 50)] = true;
+        toast.info(`${label} halfway to your daily goal.`, 4000);
+      }
+    }
+  }, [dailyTotals]);
 
   // Critical unacknowledged alerts — persistent banner
   const { data: criticalAlerts } = useQuery({
@@ -887,18 +941,15 @@ const PatientDashboard = () => {
               {/* Gamification Quick Stats */}
               {gamificationStats && (
                 <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Wellness Score tile */}
+                  {/* Level & XP tile */}
                   <Card className="hover:shadow-lg transition-shadow overflow-hidden">
                     <CardContent className="p-0 h-full">
                       <div className="h-full flex flex-col items-center justify-center gap-3 py-5 px-5">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Wellness Score</p>
-                        <WellnessScoreRing
-                          score={gamificationStats.wellnessScore || 0}
-                          size="md"
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Level &amp; XP</p>
+                        <LevelBadge
+                          level={gamificationStats.level || 1}
+                          xpProgress={gamificationStats.xpProgress || {}}
                         />
-                        <p className="text-sm font-semibold text-foreground">
-                          {gamificationStats.wellnessScore || 0} out of 100
-                        </p>
                       </div>
                     </CardContent>
                   </Card>

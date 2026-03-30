@@ -25,12 +25,10 @@ export default function LevelBadge({ level = 1, xpProgress = {} }) {
       </div>
 
       {/* XP Progress */}
-      <div className="w-full max-w-[160px]">
-        <div className="flex justify-between text-xs text-muted-foreground mb-1">
-          <span>Level {level}</span>
-          <span>{current} / {needed} XP</span>
-        </div>
-        <div className="h-2 bg-muted rounded-full overflow-hidden">
+      <div className="w-full max-w-[160px] flex flex-col items-center gap-1">
+        <span className="text-sm font-semibold text-foreground">Level {level}</span>
+        <span className="text-xs text-muted-foreground">{current} / {needed} XP</span>
+        <div className="w-full h-2 bg-muted rounded-full overflow-hidden mt-1">
           <motion.div
             className="h-full bg-primary rounded-full"
             initial={{ width: 0 }}

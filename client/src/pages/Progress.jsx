@@ -1,7 +1,8 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trophy } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useAuth } from "../context/AuthContext";
 import { gamificationAPI } from "../api";
 import WellnessScoreRing from "../components/gamification/WellnessScoreRing";
 import LevelBadge from "../components/gamification/LevelBadge";
@@ -11,8 +12,11 @@ import WeeklyChallenges from "../components/gamification/WeeklyChallenges";
 import AchievementGrid from "../components/gamification/AchievementGrid";
 import Leaderboard from "../components/gamification/Leaderboard";
 import DashboardDock from "../components/patient/DashboardDock";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Progress() {
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const { data: stats, isLoading } = useQuery({
@@ -22,72 +26,115 @@ export default function Progress() {
     refetchInterval: 15000,
   });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
-      </div>
-    );
-  }
+  const handleSidebarNav = (tabId) => {
+    navigate("/dashboard", { state: { tab: tabId } });
+  };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      {/* Header */}
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/40 px-6 py-4">
-        <div className="max-w-6xl mx-auto flex items-center gap-4">
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="p-2 rounded-xl hover:bg-muted/60 transition-colors text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-3xl font-bold text-foreground">Progress</h1>
-        </div>
-      </div>
-
-      <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
-        {/* Top row: Wellness Score + Level + Streak */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex flex-col items-center gap-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Wellness Score</p>
-            <WellnessScoreRing score={stats?.wellnessScore || 0} />
-          </div>
-
-          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex flex-col items-center gap-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Level & XP</p>
-            <LevelBadge
-              level={stats?.level || 1}
-              xpProgress={stats?.xpProgress || {}}
-            />
-          </div>
-
-          <div className="rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm p-6 flex flex-col items-center gap-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Activity Streak</p>
-            <StreakCounter
-              currentStreak={stats?.currentStreak || 0}
-              longestStreak={stats?.longestStreak || 0}
-              frozen={stats?.streakFrozen || false}
-            />
-          </div>
-        </div>
-
-        {/* Middle row: Daily + Weekly Challenges */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <DailyChallenges challenges={stats?.dailyChallenges || []} />
-          <WeeklyChallenges challenges={stats?.weeklyChallenges || []} />
-        </div>
-
-        {/* Bottom: Achievements + Leaderboard */}
-        <AchievementGrid achievements={stats?.achievements || []} />
-        <Leaderboard />
-      </div>
-
-      {/* Navigation Dock */}
+    <div className="min-h-screen bg-background">
       <DashboardDock
         activeTab="progress"
-        onTabChange={(tabId) => navigate("/dashboard", { state: { tab: tabId } })}
-        role="patient"
+        onTabChange={handleSidebarNav}
+        role={user?.role || "patient"}
       />
+
+      <div className="flex justify-center">
+        <div className="w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8 pb-28">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
+                  <Trophy className="w-8 h-8 text-primary" />
+                  Progress
+                </h1>
+                <p className="text-muted-foreground mt-2">
+                  Track your wellness journey and achievements
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => navigate(-1)}
+                className="gap-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back
+              </Button>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Top row: Wellness Score + Level + Streak */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Card>
+                  <CardContent className="p-6 flex flex-col items-center justify-center gap-3 h-full">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                      Wellness Score
+                    </p>
+                    <WellnessScoreRing score={stats?.wellnessScore || 0} />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-6 flex flex-col items-center justify-center gap-3 h-full">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                      Level &amp; XP
+                    </p>
+                    <LevelBadge
+                      level={stats?.level || 1}
+                      xpProgress={stats?.xpProgress || {}}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-6 flex flex-col items-center justify-center gap-3 h-full">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                      Activity Streak
+                    </p>
+                    <StreakCounter
+                      currentStreak={stats?.currentStreak || 0}
+                      longestStreak={stats?.longestStreak || 0}
+                      frozen={stats?.streakFrozen || false}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Challenges row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <DailyChallenges challenges={stats?.dailyChallenges || []} />
+                <WeeklyChallenges challenges={stats?.weeklyChallenges || []} />
+              </div>
+
+              {/* Achievements */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Achievements</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <AchievementGrid achievements={stats?.achievements || []} />
+                </CardContent>
+              </Card>
+
+              {/* Leaderboard */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Leaderboard</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Leaderboard />
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

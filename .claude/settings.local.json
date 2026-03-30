@@ -9,7 +9,9 @@
       "Bash(grep -r \"TODO\\\\|FIXME\\\\|XXX\" /c/Users/noobr/Documents/vscode/virtualhealthcompanion --include=*.js --include=*.jsx ! -path */node_modules/*)",
       "Bash(grep -E \"^d|\\\\.js$\")",
       "Bash(wc -l /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/models/*.js /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/controllers/*.js /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/routes/gamification.routes.js)",
-      "Bash(xargs grep:*)"
+      "Bash(xargs grep:*)",
+      "Bash(python3:*)",
+      "Bash(npm install:*)"
     ]
   }
 }

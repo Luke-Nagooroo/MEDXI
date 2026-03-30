@@ -172,6 +172,7 @@ app.use("/api/googlefit", require("./routes/googlefit.routes"));
 app.use("/api/medications", require("./routes/medication.routes"));
 app.use("/api/gamification", require("./routes/gamification.routes"));
 app.use("/api/admin", require("./routes/admin.routes"));
+app.use("/api/export", require("./routes/export.routes"));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

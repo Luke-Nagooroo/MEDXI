@@ -106,6 +106,12 @@ export const gamificationAPI = {
   claimChallenge: (id) => api.post(`/gamification/challenges/${id}/claim`),
 };
 
+// Export APIs — use axios so the Bearer token is attached, then trigger blob download
+export const exportAPI = {
+  downloadCSV: (params) => api.get("/export/csv", { params, responseType: "blob" }),
+  downloadPDF: (params) => api.get("/export/pdf", { params, responseType: "blob" }),
+};
+
 // Admin APIs
 export const adminAPI = {
   getStats: () => api.get("/admin/stats"),

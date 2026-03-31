@@ -18,7 +18,15 @@
       "Bash(ls -la c:/Users/noobr/Documents/vscode/virtualhealthcompanion/test-results/messages-mobile*.png)",
       "Bash(curl -s http://localhost:5000/health)",
       "Bash(curl -X POST http://localhost:5000/api/auth/login -H \"Content-Type: application/json\" -d '{\"\"\"\"email\"\"\"\":\"\"\"\"patient@demo.com\"\"\"\",\"\"\"\"password\"\"\"\":\"\"\"\"demo1234\"\"\"\"}')",
-      "Bash(ls -la test-results/*.png)"
+      "Bash(ls -la test-results/*.png)",
+      "Bash(grep -r \"insight\" c:/Users/noobr/Documents/vscode/virtualhealthcompanion --include=\"*.js\" --include=\"*.jsx\" ! -path \"*/node_modules/*\" -l)",
+      "Read(//c/Users/noobr/AppData/Local/Temp/claude/c--Users-noobr-Documents-vscode-virtualhealthcompanion/ac36fcd6-a6db-4042-8979-1da6bfdffb2d/tasks/**)",
+      "Bash(for file:*)",
+      "Bash(do basename:*)",
+      "Bash(ls /c/Users/noobr/Documents/vscode/virtualhealthcompanion/client/src/components/ui/*.jsx)",
+      "Bash(xargs -I {} basename {} .jsx)",
+      "Read(//tmp/**)",
+      "Bash(grep -v \"export\\\\|^//\")"
     ]
   }
 }

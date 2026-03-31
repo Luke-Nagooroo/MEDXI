@@ -562,7 +562,4 @@ module.exports = {
   awardXP,
   getLeaderboard,
   claimChallenge,
-  calculateWellnessScore,
-  checkAchievements,
-  ACHIEVEMENT_DEFS,
 };

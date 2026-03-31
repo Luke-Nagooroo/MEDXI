@@ -27,6 +27,7 @@ export const healthMetricsAPI = {
   getDailyTotals: (userId) =>
     api.get(`/health-metrics/daily-totals${userId ? `/${userId}` : ""}`),
   getStats: (params) => api.get("/health-metrics/stats", { params }),
+  getAIInsights: () => api.get("/health-metrics/insights"),
   delete: (id) => api.delete(`/health-metrics/${id}`),
 };
 
@@ -102,6 +103,7 @@ export const medicationAPI = {
 // Gamification APIs
 export const gamificationAPI = {
   getStats: () => api.get("/gamification/stats"),
+  getPatientStats: (userId) => api.get(`/gamification/stats/${userId}`),
   getLeaderboard: () => api.get("/gamification/leaderboard"),
   claimChallenge: (id) => api.post(`/gamification/challenges/${id}/claim`),
 };

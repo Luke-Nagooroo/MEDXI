@@ -11,7 +11,8 @@ const Appointment = require("./models/Appointment.model");
 const Message = require("./models/Message.model");
 const Alert = require("./models/Alert.model");
 const UserStats = require("./models/UserStats.model");
-const Recipe = require("./models/Recipe.model");
+const Medication = require("./models/Medication.model");
+const Feedback = require("./models/Feedback.model");
 
 // Connect to MongoDB
 mongoose
@@ -648,254 +649,134 @@ function generateAlerts(patients) {
   return alerts;
 }
 
-// Generate recipes for different macro categories
-function generateRecipes() {
-  const recipes = [
-    // High-Protein recipes
+// Generate medications + 30-day adherence logs for each patient
+function generateMedications(patients, providerId) {
+  const now = new Date();
+
+  // Sarah — high engagement, 2 active meds
+  const sarahMeds = [
     {
-      title: "Grilled Chicken Breast with Quinoa",
-      description: "Tender grilled chicken served with nutritious quinoa and steamed vegetables",
-      category: "high-protein",
-      calories: 450,
-      prepTime: 10,
-      cookTime: 20,
-      servings: 1,
-      nutrition: { protein: 45, carbs: 35, fat: 12, fiber: 4 },
-      ingredients: [
-        { name: "Chicken breast", amount: 200, unit: "g" },
-        { name: "Quinoa", amount: 100, unit: "g" },
-        { name: "Broccoli", amount: 150, unit: "g" },
-        { name: "Olive oil", amount: 1, unit: "tbsp" },
-        { name: "Lemon juice", amount: 2, unit: "tbsp" },
-        { name: "Salt and pepper", amount: 1, unit: "tsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Season chicken breast with salt, pepper, and lemon juice" },
-        { step: 2, description: "Grill chicken for 8-10 minutes per side until fully cooked" },
-        { step: 3, description: "Cook quinoa according to package instructions" },
-        { step: 4, description: "Steam broccoli for 5 minutes" },
-        { step: 5, description: "Plate and drizzle with olive oil" },
-      ],
-      tags: ["Quick", "Lean", "Muscle-Building"],
+      userId: patients[0]._id,
+      name: "Lisinopril",
+      dosage: "10mg",
+      frequency: "once_daily",
+      times: ["08:00"],
+      startDate: new Date(now.getTime() - 90 * 86400000),
+      prescribedBy: providerId,
+      notes: "Take with water in the morning",
       isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "08:00", missRate: 0.05 }]),
     },
     {
-      title: "Salmon Protein Bowl",
-      description: "Omega-3 rich salmon with sweet potato and green beans",
-      category: "high-protein",
-      calories: 520,
-      prepTime: 15,
-      cookTime: 15,
-      servings: 1,
-      nutrition: { protein: 40, carbs: 42, fat: 18, fiber: 5 },
-      ingredients: [
-        { name: "Salmon fillet", amount: 180, unit: "g" },
-        { name: "Sweet potato", amount: 150, unit: "g" },
-        { name: "Green beans", amount: 120, unit: "g" },
-        { name: "Garlic", amount: 2, unit: "cloves" },
-        { name: "Olive oil", amount: 1.5, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Preheat oven to 400°F (200°C)" },
-        { step: 2, description: "Cut sweet potato into cubes and roast for 12 minutes" },
-        { step: 3, description: "Cook salmon in a pan with garlic for 6-8 minutes" },
-        { step: 4, description: "Steam green beans for 4 minutes" },
-        { step: 5, description: "Combine all components in a bowl" },
-      ],
-      tags: ["Anti-inflammatory", "Heart-Healthy", "Omega-3"],
+      userId: patients[0]._id,
+      name: "Atorvastatin",
+      dosage: "20mg",
+      frequency: "once_daily",
+      times: ["21:00"],
+      startDate: new Date(now.getTime() - 60 * 86400000),
+      prescribedBy: providerId,
+      notes: "Take at bedtime",
       isActive: true,
-    },
-    {
-      title: "Egg White Omelette",
-      description: "Fluffy omelette packed with vegetables and low in calories",
-      category: "high-protein",
-      calories: 280,
-      prepTime: 5,
-      cookTime: 8,
-      servings: 1,
-      nutrition: { protein: 28, carbs: 8, fat: 12, fiber: 2 },
-      ingredients: [
-        { name: "Egg whites", amount: 5, unit: "large" },
-        { name: "Bell peppers", amount: 100, unit: "g" },
-        { name: "Mushrooms", amount: 80, unit: "g" },
-        { name: "Spinach", amount: 50, unit: "g" },
-        { name: "Olive oil", amount: 1, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Chop vegetables into small pieces" },
-        { step: 2, description: "Heat olive oil in a non-stick pan" },
-        { step: 3, description: "Pour egg whites and let cook for 30 seconds" },
-        { step: 4, description: "Add vegetables and fold omelette in half" },
-        { step: 5, description: "Cook for another 30-40 seconds until set" },
-      ],
-      tags: ["Low-Fat", "Quick", "Breakfast"],
-      isActive: true,
-    },
-    // High-Carb recipes
-    {
-      title: "Brown Rice Buddha Bowl",
-      description: "Nutritious brown rice bowl with roasted vegetables and tahini dressing",
-      category: "high-carb",
-      calories: 480,
-      prepTime: 15,
-      cookTime: 25,
-      servings: 1,
-      nutrition: { protein: 14, carbs: 68, fat: 14, fiber: 8 },
-      ingredients: [
-        { name: "Brown rice", amount: 150, unit: "g" },
-        { name: "Chickpeas", amount: 100, unit: "g" },
-        { name: "Carrot", amount: 1, unit: "medium" },
-        { name: "Zucchini", amount: 100, unit: "g" },
-        { name: "Tahini", amount: 2, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Cook brown rice according to package instructions" },
-        { step: 2, description: "Roast chickpeas, carrots, and zucchini at 400°F for 20 minutes" },
-        { step: 3, description: "Mix tahini with water to create dressing" },
-        { step: 4, description: "Layer rice and roasted vegetables in a bowl" },
-        { step: 5, description: "Drizzle with tahini dressing" },
-      ],
-      tags: ["Vegan", "Filling", "Energy-Boosting"],
-      isActive: true,
-    },
-    {
-      title: "Pasta Primavera",
-      description: "Whole wheat pasta with fresh seasonal vegetables",
-      category: "high-carb",
-      calories: 420,
-      prepTime: 10,
-      cookTime: 12,
-      servings: 1,
-      nutrition: { protein: 16, carbs: 62, fat: 10, fiber: 6 },
-      ingredients: [
-        { name: "Whole wheat pasta", amount: 100, unit: "g" },
-        { name: "Cherry tomatoes", amount: 150, unit: "g" },
-        { name: "Zucchini", amount: 100, unit: "g" },
-        { name: "Asparagus", amount: 80, unit: "g" },
-        { name: "Basil", amount: 10, unit: "g" },
-        { name: "Olive oil", amount: 2, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Cook pasta according to package instructions" },
-        { step: 2, description: "Sauté zucchini, asparagus, and tomatoes in olive oil" },
-        { step: 3, description: "Combine pasta with vegetables" },
-        { step: 4, description: "Top with fresh basil" },
-        { step: 5, description: "Season with salt and pepper to taste" },
-      ],
-      tags: ["Vegetarian", "Whole Grain", "Fresh"],
-      isActive: true,
-    },
-    {
-      title: "Sweet Potato & Black Bean Wrap",
-      description: "Whole grain wrap packed with energy and plant-based protein",
-      category: "high-carb",
-      calories: 390,
-      prepTime: 10,
-      cookTime: 15,
-      servings: 1,
-      nutrition: { protein: 12, carbs: 58, fat: 11, fiber: 9 },
-      ingredients: [
-        { name: "Whole grain wrap", amount: 1, unit: "piece" },
-        { name: "Sweet potato", amount: 150, unit: "g" },
-        { name: "Black beans", amount: 100, unit: "g" },
-        { name: "Spinach", amount: 50, unit: "g" },
-        { name: "Avocado", amount: 0.5, unit: "medium" },
-        { name: "Lime juice", amount: 1, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Roast sweet potato cubes at 400°F for 12 minutes" },
-        { step: 2, description: "Heat black beans with cumin" },
-        { step: 3, description: "Warm the wrap" },
-        { step: 4, description: "Layer spinach, sweet potato, beans, and avocado" },
-        { step: 5, description: "Drizzle with lime juice and roll tightly" },
-      ],
-      tags: ["Portable", "Vegan", "Satisfying"],
-      isActive: true,
-    },
-    // High-Fat recipes
-    {
-      title: "Avocado & Almond Salad",
-      description: "Creamy avocado salad with crunchy almonds and mixed greens",
-      category: "high-fat",
-      calories: 380,
-      prepTime: 10,
-      cookTime: 0,
-      servings: 1,
-      nutrition: { protein: 12, carbs: 18, fat: 28, fiber: 8 },
-      ingredients: [
-        { name: "Mixed greens", amount: 150, unit: "g" },
-        { name: "Avocado", amount: 1, unit: "medium" },
-        { name: "Almonds", amount: 30, unit: "g" },
-        { name: "Cherry tomatoes", amount: 100, unit: "g" },
-        { name: "Olive oil", amount: 2, unit: "tbsp" },
-        { name: "Lemon juice", amount: 1, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Wash and dry mixed greens" },
-        { step: 2, description: "Slice avocado into wedges" },
-        { step: 3, description: "Toast almonds briefly in a pan" },
-        { step: 4, description: "Combine greens, avocado, tomatoes, and almonds" },
-        { step: 5, description: "Dress with olive oil and lemon juice" },
-      ],
-      tags: ["Healthy-Fats", "Quick", "Satisfying"],
-      isActive: true,
-    },
-    {
-      title: "Cashew Chicken Stir-Fry",
-      description: "Protein-rich chicken with healthy cashew nuts and vegetables",
-      category: "high-fat",
-      calories: 520,
-      prepTime: 15,
-      cookTime: 15,
-      servings: 1,
-      nutrition: { protein: 38, carbs: 28, fat: 26, fiber: 4 },
-      ingredients: [
-        { name: "Chicken breast", amount: 180, unit: "g" },
-        { name: "Cashews", amount: 40, unit: "g" },
-        { name: "Bell peppers", amount: 150, unit: "g" },
-        { name: "Broccoli", amount: 120, unit: "g" },
-        { name: "Soy sauce", amount: 2, unit: "tbsp" },
-        { name: "Coconut oil", amount: 2, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Heat coconut oil in a wok or large pan" },
-        { step: 2, description: "Stir-fry chicken pieces until cooked through" },
-        { step: 3, description: "Add bell peppers and broccoli" },
-        { step: 4, description: "Toss in cashews and soy sauce" },
-        { step: 5, description: "Cook for 2-3 minutes until vegetables are tender-crisp" },
-      ],
-      tags: ["Asian-Inspired", "Nutrient-Dense", "Quick"],
-      isActive: true,
-    },
-    {
-      title: "Greek Yogurt & Nuts Bowl",
-      description: "Creamy yogurt topped with nuts, seeds, and berries",
-      category: "high-fat",
-      calories: 320,
-      prepTime: 5,
-      cookTime: 0,
-      servings: 1,
-      nutrition: { protein: 18, carbs: 24, fat: 16, fiber: 5 },
-      ingredients: [
-        { name: "Greek yogurt", amount: 200, unit: "g" },
-        { name: "Mixed nuts", amount: 30, unit: "g" },
-        { name: "Blueberries", amount: 80, unit: "g" },
-        { name: "Chia seeds", amount: 1, unit: "tbsp" },
-        { name: "Honey", amount: 1, unit: "tbsp" },
-      ],
-      instructions: [
-        { step: 1, description: "Place Greek yogurt in a bowl" },
-        { step: 2, description: "Top with mixed nuts and blueberries" },
-        { step: 3, description: "Sprinkle chia seeds on top" },
-        { step: 4, description: "Drizzle with honey" },
-        { step: 5, description: "Enjoy immediately or let sit for 5 minutes" },
-      ],
-      tags: ["Probiotic", "Superfood", "Breakfast"],
-      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "21:00", missRate: 0.1 }]),
     },
   ];
 
-  return recipes;
+  // James — moderate engagement, 3 meds
+  const jamesMeds = [
+    {
+      userId: patients[1]._id,
+      name: "Metformin",
+      dosage: "500mg",
+      frequency: "twice_daily",
+      times: ["08:00", "20:00"],
+      startDate: new Date(now.getTime() - 120 * 86400000),
+      prescribedBy: providerId,
+      notes: "Take with meals to reduce stomach upset",
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [
+        { timeslot: "08:00", missRate: 0.2 },
+        { timeslot: "20:00", missRate: 0.25 },
+      ]),
+    },
+    {
+      userId: patients[1]._id,
+      name: "Atorvastatin",
+      dosage: "40mg",
+      frequency: "once_daily",
+      times: ["21:00"],
+      startDate: new Date(now.getTime() - 120 * 86400000),
+      prescribedBy: providerId,
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "21:00", missRate: 0.15 }]),
+    },
+    {
+      userId: patients[1]._id,
+      name: "Aspirin",
+      dosage: "81mg",
+      frequency: "once_daily",
+      times: ["08:00"],
+      startDate: new Date(now.getTime() - 180 * 86400000),
+      prescribedBy: providerId,
+      notes: "Low-dose daily aspirin for cardiovascular protection",
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "08:00", missRate: 0.3 }]),
+    },
+  ];
+
+  // Maria — low engagement, 1 active med + 1 inactive
+  const mariaMeds = [
+    {
+      userId: patients[2]._id,
+      name: "Vitamin D",
+      dosage: "1000 IU",
+      frequency: "once_daily",
+      times: ["09:00"],
+      startDate: new Date(now.getTime() - 45 * 86400000),
+      prescribedBy: providerId,
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "09:00", missRate: 0.55 }]),
+    },
+    {
+      userId: patients[2]._id,
+      name: "Amoxicillin",
+      dosage: "500mg",
+      frequency: "three_times_daily",
+      times: ["08:00", "14:00", "20:00"],
+      startDate: new Date(now.getTime() - 30 * 86400000),
+      endDate: new Date(now.getTime() - 20 * 86400000),
+      prescribedBy: providerId,
+      notes: "10-day course — completed",
+      isActive: false,
+      adherenceLog: [],
+    },
+  ];
+
+  return [...sarahMeds, ...jamesMeds, ...mariaMeds];
+}
+
+function buildAdherenceLog(days, timeslots) {
+  const log = [];
+  const now = new Date();
+  for (let d = days - 1; d >= 0; d--) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - d);
+    date.setHours(0, 0, 0, 0);
+    for (const { timeslot, missRate } of timeslots) {
+      const taken = Math.random() > missRate;
+      const [h, m] = timeslot.split(":").map(Number);
+      const takenAt = new Date(date);
+      takenAt.setHours(h, m + Math.floor(Math.random() * 15), 0, 0);
+      log.push({
+        date: new Date(date),
+        timeslot,
+        taken,
+        takenAt: taken ? takenAt : undefined,
+        skipped: !taken,
+        skipReason: !taken ? "Forgot" : undefined,
+      });
+    }
+  }
+  return log;
 }
 
 async function seedDatabase() {
@@ -966,6 +847,8 @@ async function seedDatabase() {
         ],
       });
       await Alert.deleteMany({ userId: { $in: existingPatientIds } });
+      await Medication.deleteMany({ userId: { $in: existingPatientIds } });
+      await Feedback.deleteMany({ userId: { $in: existingPatientIds } });
       await User.deleteMany({ _id: { $in: existingPatientIds } });
     }
 
@@ -1136,6 +1019,47 @@ async function seedDatabase() {
     console.log(
       `  ✓ Created ${alerts.length} alerts (${activeAlerts} unacknowledged)`,
     );
+
+    // Generate medications
+    console.log("\nGenerating medications...");
+    const medications = generateMedications(patients, provider._id);
+    await Medication.insertMany(medications);
+    console.log(`  ✓ Created ${medications.length} medications (with 30-day adherence logs)`);
+
+    // Generate feedback entries
+    console.log("\nGenerating feedback entries...");
+    const feedbackEntries = [
+      {
+        userId: patients[0]._id,
+        rating: 5,
+        category: "Compliment",
+        message: "The medication tracking feature is really helpful! It reminds me to take my pills on time and the adherence chart shows me my progress clearly.",
+        createdAt: new Date(now.getTime() - 2 * 86400000),
+      },
+      {
+        userId: patients[1]._id,
+        rating: 4,
+        category: "Feature Request",
+        message: "It would be great if the app could send push notifications for medication reminders. Right now I have to check manually.",
+        createdAt: new Date(now.getTime() - 5 * 86400000),
+      },
+      {
+        userId: patients[2]._id,
+        rating: 3,
+        category: "General Feedback",
+        message: "The app is generally good but I find the activity page a bit confusing. Some labels are unclear and I am not sure what units are being used for some metrics.",
+        createdAt: new Date(now.getTime() - 8 * 86400000),
+      },
+      {
+        userId: patients[0]._id,
+        rating: 4,
+        category: "Bug Report",
+        message: "Sometimes the wellness score does not update immediately after logging a health metric. I have to refresh the page to see the new score.",
+        createdAt: new Date(now.getTime() - 12 * 86400000),
+      },
+    ];
+    await Feedback.insertMany(feedbackEntries);
+    console.log(`  ✓ Created ${feedbackEntries.length} feedback entries`);
 
     console.log("\n✅ Database seeding completed successfully!\n");
     console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");

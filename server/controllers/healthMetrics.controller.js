@@ -488,6 +488,234 @@ const getDailyTotals = async (req, res) => {
   }
 };
 
+// ── AI-Powered Insights (Gemini) ───────────────────────────────────────
+
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+let insightsGenAI = null;
+if (GEMINI_API_KEY && GEMINI_API_KEY.length > 20) {
+  try {
+    insightsGenAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+  } catch {
+    // will fall back to basic insights
+  }
+}
+
+const INSIGHTS_PROMPT = `You are MEDXI, a friendly AI health companion. Analyze the user's health data and return EXACTLY 3 insights as a JSON array.
+Each object: {"label":"short title","icon":"heart|steps|sleep|calories|spo2|bp|glucose|weight|temp|water|exercise|general","severity":"success|warning|critical","message":"1-2 sentences with actual numbers/trends","suggestion":"1-2 actionable sentences"}
+Rules: reference real numbers, flag abnormals without alarm, include something positive, be conversational and fun, return ONLY the JSON array.`;
+
+// Per-user cache: { insights, timestamp }
+const insightsCache = new Map();
+const INSIGHTS_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
+
+const generateAIInsights = async (req, res) => {
+  try {
+    const userId = req.user._id.toString();
+
+    // Check cache — return cached result if within cooldown
+    const cached = insightsCache.get(userId);
+    if (cached && Date.now() - cached.timestamp < INSIGHTS_COOLDOWN_MS) {
+      return res.json({
+        success: true,
+        data: cached.insights,
+        source: cached.source,
+        cached: true,
+        nextRefreshAt: new Date(
+          cached.timestamp + INSIGHTS_COOLDOWN_MS,
+        ).toISOString(),
+      });
+    }
+
+    // Gather last 7 days + previous 7 days for all metric types
+    const now = new Date();
+    const weekAgo = new Date(now);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const twoWeeksAgo = new Date(weekAgo);
+    twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 7);
+
+    const metricTypes = [
+      "heartRate", "steps", "sleep", "bloodPressure", "calories",
+      "oxygenSaturation", "bloodGlucose", "weight", "temperature",
+      "waterIntake", "exercise", "distance",
+    ];
+
+    const dataSummary = {};
+
+    for (const type of metricTypes) {
+      const [currentMetrics, prevMetrics] = await Promise.all([
+        HealthMetric.find({
+          userId,
+          metricType: type,
+          timestamp: { $gte: weekAgo, $lte: now },
+        }).sort({ timestamp: -1 }),
+        HealthMetric.find({
+          userId,
+          metricType: type,
+          timestamp: { $gte: twoWeeksAgo, $lte: weekAgo },
+        }).sort({ timestamp: -1 }),
+      ]);
+
+      if (currentMetrics.length === 0) continue;
+
+      const extractVal = (m) =>
+        typeof m.value === "object"
+          ? m.value.systolic ?? m.value.value
+          : Number(m.value);
+
+      const currentVals = currentMetrics.map(extractVal).filter((v) => !isNaN(v));
+      const prevVals = prevMetrics.map(extractVal).filter((v) => !isNaN(v));
+
+      const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+
+      dataSummary[type] = {
+        currentWeek: {
+          avg: Math.round(avg(currentVals) * 10) / 10,
+          min: Math.round(Math.min(...currentVals) * 10) / 10,
+          max: Math.round(Math.max(...currentVals) * 10) / 10,
+          count: currentVals.length,
+          latest: Math.round(currentVals[0] * 10) / 10,
+        },
+        unit: currentMetrics[0]?.unit || "",
+      };
+
+      if (prevVals.length > 0) {
+        const prevAvg = avg(prevVals);
+        const curAvg = avg(currentVals);
+        dataSummary[type].previousWeek = {
+          avg: Math.round(prevAvg * 10) / 10,
+          count: prevVals.length,
+        };
+        dataSummary[type].changePercent =
+          Math.round(((curAvg - prevAvg) / prevAvg) * 1000) / 10;
+      }
+    }
+
+    if (Object.keys(dataSummary).length === 0) {
+      return res.json({
+        success: true,
+        data: [],
+        source: "no-data",
+      });
+    }
+
+    // Try Gemini
+    if (insightsGenAI) {
+      try {
+        const model = insightsGenAI.getGenerativeModel({
+          model: "gemini-2.0-flash",
+        });
+
+        const prompt = `${INSIGHTS_PROMPT}\n\nData:\n${JSON.stringify(dataSummary)}`;
+
+        const result = await model.generateContent(prompt);
+        const text = result.response.text().trim();
+
+        // Parse the JSON array from the response
+        let insights;
+        try {
+          // Handle possible markdown fences
+          const cleaned = text.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
+          insights = JSON.parse(cleaned);
+        } catch {
+          console.error("Failed to parse Gemini insights response:", text);
+          throw new Error("Invalid AI response format");
+        }
+
+        if (!Array.isArray(insights)) throw new Error("Expected array");
+
+        const aiResult = insights.slice(0, 3);
+        insightsCache.set(userId, {
+          insights: aiResult,
+          source: "ai",
+          timestamp: Date.now(),
+        });
+
+        return res.json({
+          success: true,
+          data: aiResult,
+          source: "ai",
+          cached: false,
+          nextRefreshAt: new Date(
+            Date.now() + INSIGHTS_COOLDOWN_MS,
+          ).toISOString(),
+        });
+      } catch (aiError) {
+        console.error("Gemini insights error:", aiError.message);
+        // Fall through to basic insights
+      }
+    }
+
+    // Fallback: basic data-driven insights (no AI)
+    const basicInsights = [];
+    const thresholds = ALERT_THRESHOLDS;
+
+    for (const [type, data] of Object.entries(dataSummary)) {
+      const threshold = thresholds[type];
+      const avg = data.currentWeek.avg;
+
+      let severity = "success";
+      let message = `Your ${type} averaged ${avg} ${data.unit} this week.`;
+      let suggestion = "Keep tracking to see trends over time.";
+
+      if (threshold) {
+        const max = threshold.max ?? threshold.systolic?.max;
+        const min = threshold.min ?? threshold.systolic?.min;
+        if (avg > max) {
+          severity = avg > max * 1.2 ? "critical" : "warning";
+          message = `Your ${type} averaged ${avg} ${data.unit}, above the normal range.`;
+          suggestion = "Consider consulting your healthcare provider.";
+        } else if (avg < min) {
+          severity = avg < min * 0.8 ? "critical" : "warning";
+          message = `Your ${type} averaged ${avg} ${data.unit}, below the normal range.`;
+          suggestion = "Monitor closely and consult your provider if concerned.";
+        }
+      }
+
+      if (data.changePercent != null) {
+        const dir = data.changePercent > 0 ? "up" : "down";
+        message += ` That's ${Math.abs(data.changePercent)}% ${dir} from last week.`;
+      }
+
+      basicInsights.push({
+        label: type.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase()),
+        icon: type === "heartRate" ? "heart" : type === "oxygenSaturation" ? "spo2" : "general",
+        severity,
+        message,
+        suggestion,
+      });
+    }
+
+    // Sort: critical > warning > success
+    const order = { critical: 0, warning: 1, success: 2 };
+    basicInsights.sort((a, b) => order[a.severity] - order[b.severity]);
+
+    const basicResult = basicInsights.slice(0, 3);
+    insightsCache.set(userId, {
+      insights: basicResult,
+      source: "basic",
+      timestamp: Date.now(),
+    });
+
+    res.json({
+      success: true,
+      data: basicResult,
+      source: "basic",
+      cached: false,
+      nextRefreshAt: new Date(
+        Date.now() + INSIGHTS_COOLDOWN_MS,
+      ).toISOString(),
+    });
+  } catch (error) {
+    console.error("Generate AI insights error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to generate insights",
+    });
+  }
+};
+
 module.exports = {
   createMetric,
   getMetrics,
@@ -495,4 +723,5 @@ module.exports = {
   getMetricStats,
   getDailyTotals,
   deleteMetric,
+  generateAIInsights,
 };

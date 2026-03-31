@@ -1,8 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const { authenticate } = require("../middleware/auth.middleware");
+const { authenticate, authorize } = require("../middleware/auth.middleware");
 const {
   getStats,
+  getPatientStats,
   getLeaderboard,
   claimChallenge,
 } = require("../controllers/gamification.controller");
@@ -11,6 +12,11 @@ const {
 // @desc    Get user stats, wellness score, challenges, achievements
 // @access  Private
 router.get("/stats", authenticate, getStats);
+
+// @route   GET /api/gamification/stats/:userId
+// @desc    Provider views a patient's gamification stats
+// @access  Private (provider/admin only)
+router.get("/stats/:userId", authenticate, authorize("provider", "admin"), getPatientStats);
 
 // @route   GET /api/gamification/leaderboard
 // @desc    Get top 10 users by wellness score

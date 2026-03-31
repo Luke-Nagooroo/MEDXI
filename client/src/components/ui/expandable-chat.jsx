@@ -12,9 +12,10 @@ const chatConfig = {
     xl: "sm:max-w-xl sm:max-h-[800px]",
     full: "sm:w-full sm:h-full",
   },
+  // On mobile, push button above the bottom tab bar; on desktop, sit at the corner
   positions: {
-    "bottom-right": "bottom-5 right-5",
-    "bottom-left": "bottom-5 left-5",
+    "bottom-right": "bottom-[72px] right-4 xl:bottom-6 xl:right-6",
+    "bottom-left": "bottom-[72px] left-4 xl:bottom-6 xl:left-6",
   },
   chatPositions: {
     "bottom-right": "sm:bottom-[calc(100%+10px)] sm:right-0",

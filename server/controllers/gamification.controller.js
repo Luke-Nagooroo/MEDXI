@@ -504,12 +504,62 @@ const claimChallenge = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/gamification/stats/:userId — Provider views a patient's gamification stats
+ */
+const getPatientStats = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const stats = await UserStats.findOne({ userId });
+    if (!stats) {
+      return res.json({
+        success: true,
+        data: {
+          wellnessScore: 0,
+          xp: 0,
+          level: 1,
+          xpProgress: { current: 0, needed: 100, percentage: 0 },
+          currentStreak: 0,
+          longestStreak: 0,
+          streakFrozen: false,
+          achievements: [],
+          stats: {},
+        },
+      });
+    }
+
+    const currentLevelXP = stats.level > 1 ? xpForNextLevel(stats.level - 1) : 0;
+    const nextLevelXP = xpForNextLevel(stats.level);
+    const xpProgress = {
+      current: stats.xp - currentLevelXP,
+      needed: nextLevelXP - currentLevelXP,
+      percentage: Math.round(((stats.xp - currentLevelXP) / (nextLevelXP - currentLevelXP)) * 100),
+    };
+
+    res.json({
+      success: true,
+      data: {
+        wellnessScore: stats.wellnessScore,
+        xp: stats.xp,
+        level: stats.level,
+        xpProgress,
+        currentStreak: stats.currentStreak,
+        longestStreak: stats.longestStreak,
+        streakFrozen: stats.streakFrozen,
+        achievements: stats.achievements,
+        stats: stats.stats,
+      },
+    });
+  } catch (error) {
+    console.error("Error getting patient stats:", error);
+    res.status(500).json({ success: false, message: "Failed to retrieve patient statistics" });
+  }
+};
+
 module.exports = {
   getStats,
+  getPatientStats,
   awardXP,
   getLeaderboard,
   claimChallenge,
-  calculateWellnessScore,
-  checkAchievements,
-  ACHIEVEMENT_DEFS,
 };

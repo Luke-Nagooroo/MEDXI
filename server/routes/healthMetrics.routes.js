@@ -25,6 +25,9 @@ router.get("/daily-totals/:userId", healthMetricsController.getDailyTotals);
 router.get("/stats", healthMetricsController.getMetricStats);
 router.get("/stats/:userId", healthMetricsController.getMetricStats);
 
+// AI-powered health insights
+router.get("/insights", healthMetricsController.generateAIInsights);
+
 // Delete metric
 router.delete("/:id", healthMetricsController.deleteMetric);
 

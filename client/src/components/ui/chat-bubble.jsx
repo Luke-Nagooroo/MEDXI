@@ -1,7 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { MessageLoading } from "@/components/ui/message-loading";
 
 export function ChatBubble({ variant = "received", className, children }) {
@@ -59,24 +58,3 @@ export function ChatBubbleAvatar({ src, fallback = "AI", className, variant }) {
   );
 }
 
-export function ChatBubbleAction({ icon, onClick, className, ariaLabel }) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className={cn("h-6 w-6", className)}
-      onClick={onClick}
-      aria-label={ariaLabel || "Chat action"}
-    >
-      {icon}
-    </Button>
-  );
-}
-
-export function ChatBubbleActionWrapper({ className, children }) {
-  return (
-    <div className={cn("flex items-center gap-1 mt-2", className)}>
-      {children}
-    </div>
-  );
-}

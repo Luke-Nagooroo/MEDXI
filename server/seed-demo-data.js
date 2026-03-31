@@ -11,6 +11,7 @@ const Appointment = require("./models/Appointment.model");
 const Message = require("./models/Message.model");
 const Alert = require("./models/Alert.model");
 const UserStats = require("./models/UserStats.model");
+const Recipe = require("./models/Recipe.model");
 
 // Connect to MongoDB
 mongoose
@@ -647,6 +648,256 @@ function generateAlerts(patients) {
   return alerts;
 }
 
+// Generate recipes for different macro categories
+function generateRecipes() {
+  const recipes = [
+    // High-Protein recipes
+    {
+      title: "Grilled Chicken Breast with Quinoa",
+      description: "Tender grilled chicken served with nutritious quinoa and steamed vegetables",
+      category: "high-protein",
+      calories: 450,
+      prepTime: 10,
+      cookTime: 20,
+      servings: 1,
+      nutrition: { protein: 45, carbs: 35, fat: 12, fiber: 4 },
+      ingredients: [
+        { name: "Chicken breast", amount: 200, unit: "g" },
+        { name: "Quinoa", amount: 100, unit: "g" },
+        { name: "Broccoli", amount: 150, unit: "g" },
+        { name: "Olive oil", amount: 1, unit: "tbsp" },
+        { name: "Lemon juice", amount: 2, unit: "tbsp" },
+        { name: "Salt and pepper", amount: 1, unit: "tsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Season chicken breast with salt, pepper, and lemon juice" },
+        { step: 2, description: "Grill chicken for 8-10 minutes per side until fully cooked" },
+        { step: 3, description: "Cook quinoa according to package instructions" },
+        { step: 4, description: "Steam broccoli for 5 minutes" },
+        { step: 5, description: "Plate and drizzle with olive oil" },
+      ],
+      tags: ["Quick", "Lean", "Muscle-Building"],
+      isActive: true,
+    },
+    {
+      title: "Salmon Protein Bowl",
+      description: "Omega-3 rich salmon with sweet potato and green beans",
+      category: "high-protein",
+      calories: 520,
+      prepTime: 15,
+      cookTime: 15,
+      servings: 1,
+      nutrition: { protein: 40, carbs: 42, fat: 18, fiber: 5 },
+      ingredients: [
+        { name: "Salmon fillet", amount: 180, unit: "g" },
+        { name: "Sweet potato", amount: 150, unit: "g" },
+        { name: "Green beans", amount: 120, unit: "g" },
+        { name: "Garlic", amount: 2, unit: "cloves" },
+        { name: "Olive oil", amount: 1.5, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Preheat oven to 400°F (200°C)" },
+        { step: 2, description: "Cut sweet potato into cubes and roast for 12 minutes" },
+        { step: 3, description: "Cook salmon in a pan with garlic for 6-8 minutes" },
+        { step: 4, description: "Steam green beans for 4 minutes" },
+        { step: 5, description: "Combine all components in a bowl" },
+      ],
+      tags: ["Anti-inflammatory", "Heart-Healthy", "Omega-3"],
+      isActive: true,
+    },
+    {
+      title: "Egg White Omelette",
+      description: "Fluffy omelette packed with vegetables and low in calories",
+      category: "high-protein",
+      calories: 280,
+      prepTime: 5,
+      cookTime: 8,
+      servings: 1,
+      nutrition: { protein: 28, carbs: 8, fat: 12, fiber: 2 },
+      ingredients: [
+        { name: "Egg whites", amount: 5, unit: "large" },
+        { name: "Bell peppers", amount: 100, unit: "g" },
+        { name: "Mushrooms", amount: 80, unit: "g" },
+        { name: "Spinach", amount: 50, unit: "g" },
+        { name: "Olive oil", amount: 1, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Chop vegetables into small pieces" },
+        { step: 2, description: "Heat olive oil in a non-stick pan" },
+        { step: 3, description: "Pour egg whites and let cook for 30 seconds" },
+        { step: 4, description: "Add vegetables and fold omelette in half" },
+        { step: 5, description: "Cook for another 30-40 seconds until set" },
+      ],
+      tags: ["Low-Fat", "Quick", "Breakfast"],
+      isActive: true,
+    },
+    // High-Carb recipes
+    {
+      title: "Brown Rice Buddha Bowl",
+      description: "Nutritious brown rice bowl with roasted vegetables and tahini dressing",
+      category: "high-carb",
+      calories: 480,
+      prepTime: 15,
+      cookTime: 25,
+      servings: 1,
+      nutrition: { protein: 14, carbs: 68, fat: 14, fiber: 8 },
+      ingredients: [
+        { name: "Brown rice", amount: 150, unit: "g" },
+        { name: "Chickpeas", amount: 100, unit: "g" },
+        { name: "Carrot", amount: 1, unit: "medium" },
+        { name: "Zucchini", amount: 100, unit: "g" },
+        { name: "Tahini", amount: 2, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Cook brown rice according to package instructions" },
+        { step: 2, description: "Roast chickpeas, carrots, and zucchini at 400°F for 20 minutes" },
+        { step: 3, description: "Mix tahini with water to create dressing" },
+        { step: 4, description: "Layer rice and roasted vegetables in a bowl" },
+        { step: 5, description: "Drizzle with tahini dressing" },
+      ],
+      tags: ["Vegan", "Filling", "Energy-Boosting"],
+      isActive: true,
+    },
+    {
+      title: "Pasta Primavera",
+      description: "Whole wheat pasta with fresh seasonal vegetables",
+      category: "high-carb",
+      calories: 420,
+      prepTime: 10,
+      cookTime: 12,
+      servings: 1,
+      nutrition: { protein: 16, carbs: 62, fat: 10, fiber: 6 },
+      ingredients: [
+        { name: "Whole wheat pasta", amount: 100, unit: "g" },
+        { name: "Cherry tomatoes", amount: 150, unit: "g" },
+        { name: "Zucchini", amount: 100, unit: "g" },
+        { name: "Asparagus", amount: 80, unit: "g" },
+        { name: "Basil", amount: 10, unit: "g" },
+        { name: "Olive oil", amount: 2, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Cook pasta according to package instructions" },
+        { step: 2, description: "Sauté zucchini, asparagus, and tomatoes in olive oil" },
+        { step: 3, description: "Combine pasta with vegetables" },
+        { step: 4, description: "Top with fresh basil" },
+        { step: 5, description: "Season with salt and pepper to taste" },
+      ],
+      tags: ["Vegetarian", "Whole Grain", "Fresh"],
+      isActive: true,
+    },
+    {
+      title: "Sweet Potato & Black Bean Wrap",
+      description: "Whole grain wrap packed with energy and plant-based protein",
+      category: "high-carb",
+      calories: 390,
+      prepTime: 10,
+      cookTime: 15,
+      servings: 1,
+      nutrition: { protein: 12, carbs: 58, fat: 11, fiber: 9 },
+      ingredients: [
+        { name: "Whole grain wrap", amount: 1, unit: "piece" },
+        { name: "Sweet potato", amount: 150, unit: "g" },
+        { name: "Black beans", amount: 100, unit: "g" },
+        { name: "Spinach", amount: 50, unit: "g" },
+        { name: "Avocado", amount: 0.5, unit: "medium" },
+        { name: "Lime juice", amount: 1, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Roast sweet potato cubes at 400°F for 12 minutes" },
+        { step: 2, description: "Heat black beans with cumin" },
+        { step: 3, description: "Warm the wrap" },
+        { step: 4, description: "Layer spinach, sweet potato, beans, and avocado" },
+        { step: 5, description: "Drizzle with lime juice and roll tightly" },
+      ],
+      tags: ["Portable", "Vegan", "Satisfying"],
+      isActive: true,
+    },
+    // High-Fat recipes
+    {
+      title: "Avocado & Almond Salad",
+      description: "Creamy avocado salad with crunchy almonds and mixed greens",
+      category: "high-fat",
+      calories: 380,
+      prepTime: 10,
+      cookTime: 0,
+      servings: 1,
+      nutrition: { protein: 12, carbs: 18, fat: 28, fiber: 8 },
+      ingredients: [
+        { name: "Mixed greens", amount: 150, unit: "g" },
+        { name: "Avocado", amount: 1, unit: "medium" },
+        { name: "Almonds", amount: 30, unit: "g" },
+        { name: "Cherry tomatoes", amount: 100, unit: "g" },
+        { name: "Olive oil", amount: 2, unit: "tbsp" },
+        { name: "Lemon juice", amount: 1, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Wash and dry mixed greens" },
+        { step: 2, description: "Slice avocado into wedges" },
+        { step: 3, description: "Toast almonds briefly in a pan" },
+        { step: 4, description: "Combine greens, avocado, tomatoes, and almonds" },
+        { step: 5, description: "Dress with olive oil and lemon juice" },
+      ],
+      tags: ["Healthy-Fats", "Quick", "Satisfying"],
+      isActive: true,
+    },
+    {
+      title: "Cashew Chicken Stir-Fry",
+      description: "Protein-rich chicken with healthy cashew nuts and vegetables",
+      category: "high-fat",
+      calories: 520,
+      prepTime: 15,
+      cookTime: 15,
+      servings: 1,
+      nutrition: { protein: 38, carbs: 28, fat: 26, fiber: 4 },
+      ingredients: [
+        { name: "Chicken breast", amount: 180, unit: "g" },
+        { name: "Cashews", amount: 40, unit: "g" },
+        { name: "Bell peppers", amount: 150, unit: "g" },
+        { name: "Broccoli", amount: 120, unit: "g" },
+        { name: "Soy sauce", amount: 2, unit: "tbsp" },
+        { name: "Coconut oil", amount: 2, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Heat coconut oil in a wok or large pan" },
+        { step: 2, description: "Stir-fry chicken pieces until cooked through" },
+        { step: 3, description: "Add bell peppers and broccoli" },
+        { step: 4, description: "Toss in cashews and soy sauce" },
+        { step: 5, description: "Cook for 2-3 minutes until vegetables are tender-crisp" },
+      ],
+      tags: ["Asian-Inspired", "Nutrient-Dense", "Quick"],
+      isActive: true,
+    },
+    {
+      title: "Greek Yogurt & Nuts Bowl",
+      description: "Creamy yogurt topped with nuts, seeds, and berries",
+      category: "high-fat",
+      calories: 320,
+      prepTime: 5,
+      cookTime: 0,
+      servings: 1,
+      nutrition: { protein: 18, carbs: 24, fat: 16, fiber: 5 },
+      ingredients: [
+        { name: "Greek yogurt", amount: 200, unit: "g" },
+        { name: "Mixed nuts", amount: 30, unit: "g" },
+        { name: "Blueberries", amount: 80, unit: "g" },
+        { name: "Chia seeds", amount: 1, unit: "tbsp" },
+        { name: "Honey", amount: 1, unit: "tbsp" },
+      ],
+      instructions: [
+        { step: 1, description: "Place Greek yogurt in a bowl" },
+        { step: 2, description: "Top with mixed nuts and blueberries" },
+        { step: 3, description: "Sprinkle chia seeds on top" },
+        { step: 4, description: "Drizzle with honey" },
+        { step: 5, description: "Enjoy immediately or let sit for 5 minutes" },
+      ],
+      tags: ["Probiotic", "Superfood", "Breakfast"],
+      isActive: true,
+    },
+  ];
+
+  return recipes;
+}
+
 async function seedDatabase() {
   try {
     console.log("\n🌱 Starting database seeding...\n");
@@ -864,6 +1115,18 @@ async function seedDatabase() {
       await UserStats.create(data);
     }
     console.log("  ✓ Created gamification stats for 3 patients");
+
+    // Generate and seed recipes
+    console.log("\nSeeding recipes...");
+    await Recipe.deleteMany({});
+    const recipes = generateRecipes();
+    await Recipe.insertMany(recipes);
+    const proteinCount = recipes.filter((r) => r.category === "high-protein").length;
+    const carbCount = recipes.filter((r) => r.category === "high-carb").length;
+    const fatCount = recipes.filter((r) => r.category === "high-fat").length;
+    console.log(
+      `  ✓ Created ${recipes.length} recipes (${proteinCount} high-protein, ${carbCount} high-carb, ${fatCount} high-fat)`,
+    );
 
     // Generate alerts
     console.log("\nGenerating alerts...");

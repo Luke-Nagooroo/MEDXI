@@ -174,6 +174,7 @@ app.use("/api/gamification", require("./routes/gamification.routes"));
 app.use("/api/admin", require("./routes/admin.routes"));
 app.use("/api/export", require("./routes/export.routes"));
 app.use("/api/feedback", require("./routes/feedback.routes"));
+app.use("/api/recipes", require("./routes/recipe.routes"));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

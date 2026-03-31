@@ -11,7 +11,14 @@
       "Bash(wc -l /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/models/*.js /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/controllers/*.js /c/Users/noobr/Documents/vscode/virtualhealthcompanion/server/routes/gamification.routes.js)",
       "Bash(xargs grep:*)",
       "Bash(python3:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(git -C \"c:/Users/noobr/Documents/vscode/virtualhealthcompanion\" log --oneline -8)",
+      "Bash(mkdir -p test-results)",
+      "Bash(npx playwright:*)",
+      "Bash(ls -la c:/Users/noobr/Documents/vscode/virtualhealthcompanion/test-results/messages-mobile*.png)",
+      "Bash(curl -s http://localhost:5000/health)",
+      "Bash(curl -X POST http://localhost:5000/api/auth/login -H \"Content-Type: application/json\" -d '{\"\"\"\"email\"\"\"\":\"\"\"\"patient@demo.com\"\"\"\",\"\"\"\"password\"\"\"\":\"\"\"\"demo1234\"\"\"\"}')",
+      "Bash(ls -la test-results/*.png)"
     ]
   }
 }

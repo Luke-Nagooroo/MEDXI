@@ -401,7 +401,8 @@ const PatientDashboard = () => {
   const [activeTab, setActiveTab] = useState(location.state?.tab || "overview");
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState(null);
-  const [pastHero, setPastHero] = useState(false);
+  // If arriving from a nav link with a tab, skip the hero entirely from the start
+  const [pastHero, setPastHero] = useState(() => !!location.state?.tab);
   const isDragging = useRef(false);
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulatorData, setSimulatorData] = useState({
@@ -441,19 +442,22 @@ const PatientDashboard = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // ── Scroll-snap: CSS-based for smooth native snapping ──
+  // ── If arriving with a tab in state (from nav links on other pages), skip hero ──
   useEffect(() => {
-    // Apply scroll-snap to the <html> element for native smooth snapping
-    const html = document.documentElement;
-    html.style.scrollSnapType = "y proximity";
-    html.style.overflowY = "auto";
-    html.style.scrollBehavior = "smooth";
-
-    return () => {
-      html.style.scrollSnapType = "";
-      html.style.overflowY = "";
-      html.style.scrollBehavior = "";
-    };
+    if (!location.state?.tab) return;
+    // Skip the splash and jump straight to dashboard content
+    setShowSplash(false);
+    // Scroll past hero after a tick so the DOM has rendered
+    const t = setTimeout(() => {
+      const el = document.getElementById("patient-content");
+      if (el) {
+        el.scrollIntoView({ behavior: "instant" });
+      } else {
+        window.scrollTo({ top: window.innerHeight, behavior: "instant" });
+      }
+    }, 50);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Scroll-driven hero → dashboard transitions ──
@@ -461,9 +465,7 @@ const PatientDashboard = () => {
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const panelsOpacity = useTransform(scrollYProgress, [0, 0.7, 1], [1, 0.8, 0]);
   const dashboardOpacity = useTransform(scrollYProgress, [0.5, 1], [0, 1]);
-  const dashboardY = useTransform(scrollYProgress, [0.5, 1], [40, 0]);
 
   // ── Data queries ──
   const { data: dailyTotals } = useQuery({
@@ -527,7 +529,10 @@ const PatientDashboard = () => {
   });
 
   // ── Milestone toasts (challenges + metrics) ──
-  const milestoneShownRef = useRef({});
+  // Use sessionStorage so the shown-state survives re-mounts (navigating away and back)
+  const isMilestoneShown = (key) => !!sessionStorage.getItem(`toast_${key}`);
+  const markMilestoneShown = (key) => sessionStorage.setItem(`toast_${key}`, "1");
+
   useEffect(() => {
     if (!gamificationStats?.dailyChallenges?.length) return;
     const challenges = gamificationStats.dailyChallenges;
@@ -538,14 +543,14 @@ const PatientDashboard = () => {
 
     const key = (milestone) => `${today}_${milestone}`;
 
-    if (pct >= 100 && !milestoneShownRef.current[key(100)]) {
-      milestoneShownRef.current[key(100)] = true;
+    if (pct >= 100 && !isMilestoneShown(key(100))) {
+      markMilestoneShown(key(100));
       toast.success("All daily challenges complete! Amazing work today!", 5000);
-    } else if (pct >= 75 && !milestoneShownRef.current[key(75)]) {
-      milestoneShownRef.current[key(75)] = true;
+    } else if (pct >= 75 && !isMilestoneShown(key(75))) {
+      markMilestoneShown(key(75));
       toast.info("75% of today's challenges done — keep it up!", 4000);
-    } else if (pct >= 50 && !milestoneShownRef.current[key(50)]) {
-      milestoneShownRef.current[key(50)] = true;
+    } else if (pct >= 50 && !isMilestoneShown(key(50))) {
+      markMilestoneShown(key(50));
       toast.info("Halfway there! 50% of daily challenges complete.", 4000);
     }
   }, [gamificationStats]);
@@ -564,14 +569,14 @@ const PatientDashboard = () => {
       const pct = (val / goal) * 100;
       const label = METRIC_LABELS[metric];
 
-      if (pct >= 100 && !milestoneShownRef.current[key(metric, 100)]) {
-        milestoneShownRef.current[key(metric, 100)] = true;
+      if (pct >= 100 && !isMilestoneShown(key(metric, 100))) {
+        markMilestoneShown(key(metric, 100));
         toast.success(`${label} goal reached! You hit your daily target.`, 5000);
-      } else if (pct >= 75 && !milestoneShownRef.current[key(metric, 75)]) {
-        milestoneShownRef.current[key(metric, 75)] = true;
+      } else if (pct >= 75 && !isMilestoneShown(key(metric, 75))) {
+        markMilestoneShown(key(metric, 75));
         toast.info(`${label} at 75% — almost there!`, 4000);
-      } else if (pct >= 50 && !milestoneShownRef.current[key(metric, 50)]) {
-        milestoneShownRef.current[key(metric, 50)] = true;
+      } else if (pct >= 50 && !isMilestoneShown(key(metric, 50))) {
+        markMilestoneShown(key(metric, 50));
         toast.info(`${label} halfway to your daily goal.`, 4000);
       }
     }
@@ -887,7 +892,6 @@ const PatientDashboard = () => {
       <div
         ref={heroRef}
         className="h-screen"
-        style={{ scrollSnapAlign: "start" }}
       >
         <PatientHero userName={firstName} heroRef={heroRef} />
       </div>
@@ -899,9 +903,8 @@ const PatientDashboard = () => {
           "relative z-10 min-h-screen pb-28 transition-[margin] duration-300",
         )}
         style={{
-          opacity: dashboardOpacity,
-          y: dashboardY,
-          scrollSnapAlign: "start",
+          // If we landed here with pastHero already true (tab navigation), skip the fade
+          opacity: pastHero ? 1 : dashboardOpacity,
         }}
       >
         {/* Animated path lines behind dashboard */}

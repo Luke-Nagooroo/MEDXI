@@ -102,6 +102,7 @@ export const medicationAPI = {
 // Gamification APIs
 export const gamificationAPI = {
   getStats: () => api.get("/gamification/stats"),
+  getPatientStats: (userId) => api.get(`/gamification/stats/${userId}`),
   getLeaderboard: () => api.get("/gamification/leaderboard"),
   claimChallenge: (id) => api.post(`/gamification/challenges/${id}/claim`),
 };

@@ -26,7 +26,7 @@ const ConversationList = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div>
       {conversations && conversations.length > 0 ? (
         conversations.map((conversation) => {
           const otherUser = conversation.participant;

@@ -11,6 +11,8 @@ const Appointment = require("./models/Appointment.model");
 const Message = require("./models/Message.model");
 const Alert = require("./models/Alert.model");
 const UserStats = require("./models/UserStats.model");
+const Medication = require("./models/Medication.model");
+const Feedback = require("./models/Feedback.model");
 
 // Connect to MongoDB
 mongoose
@@ -647,6 +649,136 @@ function generateAlerts(patients) {
   return alerts;
 }
 
+// Generate medications + 30-day adherence logs for each patient
+function generateMedications(patients, providerId) {
+  const now = new Date();
+
+  // Sarah — high engagement, 2 active meds
+  const sarahMeds = [
+    {
+      userId: patients[0]._id,
+      name: "Lisinopril",
+      dosage: "10mg",
+      frequency: "once_daily",
+      times: ["08:00"],
+      startDate: new Date(now.getTime() - 90 * 86400000),
+      prescribedBy: providerId,
+      notes: "Take with water in the morning",
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "08:00", missRate: 0.05 }]),
+    },
+    {
+      userId: patients[0]._id,
+      name: "Atorvastatin",
+      dosage: "20mg",
+      frequency: "once_daily",
+      times: ["21:00"],
+      startDate: new Date(now.getTime() - 60 * 86400000),
+      prescribedBy: providerId,
+      notes: "Take at bedtime",
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "21:00", missRate: 0.1 }]),
+    },
+  ];
+
+  // James — moderate engagement, 3 meds
+  const jamesMeds = [
+    {
+      userId: patients[1]._id,
+      name: "Metformin",
+      dosage: "500mg",
+      frequency: "twice_daily",
+      times: ["08:00", "20:00"],
+      startDate: new Date(now.getTime() - 120 * 86400000),
+      prescribedBy: providerId,
+      notes: "Take with meals to reduce stomach upset",
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [
+        { timeslot: "08:00", missRate: 0.2 },
+        { timeslot: "20:00", missRate: 0.25 },
+      ]),
+    },
+    {
+      userId: patients[1]._id,
+      name: "Atorvastatin",
+      dosage: "40mg",
+      frequency: "once_daily",
+      times: ["21:00"],
+      startDate: new Date(now.getTime() - 120 * 86400000),
+      prescribedBy: providerId,
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "21:00", missRate: 0.15 }]),
+    },
+    {
+      userId: patients[1]._id,
+      name: "Aspirin",
+      dosage: "81mg",
+      frequency: "once_daily",
+      times: ["08:00"],
+      startDate: new Date(now.getTime() - 180 * 86400000),
+      prescribedBy: providerId,
+      notes: "Low-dose daily aspirin for cardiovascular protection",
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "08:00", missRate: 0.3 }]),
+    },
+  ];
+
+  // Maria — low engagement, 1 active med + 1 inactive
+  const mariaMeds = [
+    {
+      userId: patients[2]._id,
+      name: "Vitamin D",
+      dosage: "1000 IU",
+      frequency: "once_daily",
+      times: ["09:00"],
+      startDate: new Date(now.getTime() - 45 * 86400000),
+      prescribedBy: providerId,
+      isActive: true,
+      adherenceLog: buildAdherenceLog(30, [{ timeslot: "09:00", missRate: 0.55 }]),
+    },
+    {
+      userId: patients[2]._id,
+      name: "Amoxicillin",
+      dosage: "500mg",
+      frequency: "three_times_daily",
+      times: ["08:00", "14:00", "20:00"],
+      startDate: new Date(now.getTime() - 30 * 86400000),
+      endDate: new Date(now.getTime() - 20 * 86400000),
+      prescribedBy: providerId,
+      notes: "10-day course — completed",
+      isActive: false,
+      adherenceLog: [],
+    },
+  ];
+
+  return [...sarahMeds, ...jamesMeds, ...mariaMeds];
+}
+
+function buildAdherenceLog(days, timeslots) {
+  const log = [];
+  const now = new Date();
+  for (let d = days - 1; d >= 0; d--) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - d);
+    date.setHours(0, 0, 0, 0);
+    for (const { timeslot, missRate } of timeslots) {
+      const taken = Math.random() > missRate;
+      const [h, m] = timeslot.split(":").map(Number);
+      const takenAt = new Date(date);
+      takenAt.setHours(h, m + Math.floor(Math.random() * 15), 0, 0);
+      log.push({
+        date: new Date(date),
+        timeslot,
+        taken,
+        takenAt: taken ? takenAt : undefined,
+        skipped: !taken,
+        skipReason: !taken ? "Forgot" : undefined,
+      });
+    }
+  }
+  return log;
+}
+
 async function seedDatabase() {
   try {
     console.log("\n🌱 Starting database seeding...\n");
@@ -715,6 +847,8 @@ async function seedDatabase() {
         ],
       });
       await Alert.deleteMany({ userId: { $in: existingPatientIds } });
+      await Medication.deleteMany({ userId: { $in: existingPatientIds } });
+      await Feedback.deleteMany({ userId: { $in: existingPatientIds } });
       await User.deleteMany({ _id: { $in: existingPatientIds } });
     }
 
@@ -873,6 +1007,47 @@ async function seedDatabase() {
     console.log(
       `  ✓ Created ${alerts.length} alerts (${activeAlerts} unacknowledged)`,
     );
+
+    // Generate medications
+    console.log("\nGenerating medications...");
+    const medications = generateMedications(patients, provider._id);
+    await Medication.insertMany(medications);
+    console.log(`  ✓ Created ${medications.length} medications (with 30-day adherence logs)`);
+
+    // Generate feedback entries
+    console.log("\nGenerating feedback entries...");
+    const feedbackEntries = [
+      {
+        userId: patients[0]._id,
+        rating: 5,
+        category: "Compliment",
+        message: "The medication tracking feature is really helpful! It reminds me to take my pills on time and the adherence chart shows me my progress clearly.",
+        createdAt: new Date(now.getTime() - 2 * 86400000),
+      },
+      {
+        userId: patients[1]._id,
+        rating: 4,
+        category: "Feature Request",
+        message: "It would be great if the app could send push notifications for medication reminders. Right now I have to check manually.",
+        createdAt: new Date(now.getTime() - 5 * 86400000),
+      },
+      {
+        userId: patients[2]._id,
+        rating: 3,
+        category: "General Feedback",
+        message: "The app is generally good but I find the activity page a bit confusing. Some labels are unclear and I am not sure what units are being used for some metrics.",
+        createdAt: new Date(now.getTime() - 8 * 86400000),
+      },
+      {
+        userId: patients[0]._id,
+        rating: 4,
+        category: "Bug Report",
+        message: "Sometimes the wellness score does not update immediately after logging a health metric. I have to refresh the page to see the new score.",
+        createdAt: new Date(now.getTime() - 12 * 86400000),
+      },
+    ];
+    await Feedback.insertMany(feedbackEntries);
+    console.log(`  ✓ Created ${feedbackEntries.length} feedback entries`);
 
     console.log("\n✅ Database seeding completed successfully!\n");
     console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
